@@ -72,6 +72,8 @@
   .rowp .pts { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
   .rowp.first { background: var(--gold); color: #fff; border-color: var(--gold); font-size: 1.8rem; }
   .rowp.first .pos { color: #fff; }
+  .hostbox summary { cursor: pointer; color: var(--dim); font-weight: 600; padding: 6px 0; }
+  .hostbox[open] summary { margin-bottom: 12px; }
   .medialist { font-size: .95rem; color: var(--dim); display: grid; gap: 4px; text-align: left; }
   .medialist .ok { color: var(--ok); }
 
@@ -467,7 +469,7 @@ function runHost() {
   saveNow();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
   window.addEventListener("pagehide", saveNow);
   document.addEventListener("pointerdown", audio); document.addEventListener("keydown", audio);
-  let voteTimer = null, splashLayer = null;
+  let voteTimer = null, splashLayer = null, boxOpen = false;
   const connOf = {}, pidOf = {};            // pid -> anslutning, anslutning -> pid
   const mediaFiles = {}, mediaNodes = {};   // filnamn -> objectURL, frågeindex -> element
   let endTimer = null, tickTimer = null, netStatus = "Ansluter…";
@@ -672,7 +674,7 @@ function runHost() {
     const m = QUIZ.questions[qi].media; if (!m) return null;
     const url = mediaFiles[m.file.toLowerCase()];
     let node;
-    if (!url) node = h("div", { class: "ph" }, "Media saknas: " + m.file + " (välj filerna i lobbyn)");
+    if (!url) node = h("div", { class: "ph" }, m.type === "image" ? "Bilden är inte inläst" : "Klippet är inte inläst");
     else if (m.type === "image") { node = h("img", { src: url, alt: "" }); }
     else {
       node = h(m.type === "audio" ? "audio" : "video", { src: url, controls: true, playsinline: true, preload: "auto" });
@@ -773,12 +775,14 @@ function runHost() {
           h("div", { class: "muted" }, "Eller gå till ", h("b", {}, baseUrl().replace(/^https?:\/\//, "")), " och skriv koden."),
           location.protocol === "file:" && !LOCAL ? h("div", { class: "warn" }, "Sidan är öppnad som lokal fil. Mobilerna kan bara gå med när sidan ligger på en webbadress.") : null,
           playerChips(),
+          h("details", { class: "hostbox", open: boxOpen, ontoggle: (e) => { boxOpen = e.target.open; } },
+            h("summary", {}, "Värdens inställningar · " + files.filter((f) => mediaFiles[f.toLowerCase()]).length + " av " + files.length + " mediafiler inlästa"),
           h("div", { class: "card", style: "width:100%" },
             h("b", {}, "Klipp och bilder"), h("span", { class: "muted" }, "Välj alla mediafiler på en gång. De stannar på den här datorn."),
             h("input", { type: "file", multiple: true, accept: "video/*,audio/*,image/*", onchange: onPickFiles }),
             h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
-          h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
-            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar")))));
+          h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
+            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar"))))));
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
       setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || h("div", { class: "media" }));
