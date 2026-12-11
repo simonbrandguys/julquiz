@@ -2,8 +2,8 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Julquiz 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Julmästaren</title>
 <style>
   :root {
     --bg: #10261d; --bg2: #173528; --ink: #f6efe0; --dim: #b9c7b9; --gold: #e9b949;
@@ -12,7 +12,9 @@
   * { box-sizing: border-box; }
   html, body, #app { margin: 0; height: 100%; }
   body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+  input { -webkit-user-select: text; user-select: text; }
   h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.01em; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 12px; }
   .btn { background: var(--gold); color: #2a1d00; font-weight: 700; padding: 14px 22px; font-size: 1.05rem; }
@@ -39,6 +41,7 @@
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
   .media.small video, .media.small img { max-height: 26vh; }
+  .media.mid img { max-height: 40vh; }
   .media .ph { border: 2px dashed #3a5a4a; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
   .media .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
@@ -99,7 +102,13 @@
   .legend i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
   .vgrid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px; min-height: 60vh; }
   .vbtn { font-weight: 700; font-size: 1.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; }
-  .vbtn .vnum { font-size: 2.2rem; line-height: 1; }
+  .vbtn .vname { font-size: 1.45rem; line-height: 1.1; }
+  .vbtn .vnum { font-size: .95rem; opacity: .8; }
+  .votekey { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: min(1100px, 100%); }
+  .votekey div { border-radius: 16px; padding: 26px 8px; display: grid; gap: 6px; justify-items: center; font-size: 1.5rem; }
+  .votekey span { font-size: 1.1rem; opacity: .8; }
+  .pkey { display: grid; gap: 8px; width: 100%; }
+  .pkey div { border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 1.15rem; text-align: left; }
   .vbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
   .vbtn.unpicked { opacity: .3; }
   .swatches { display: flex; gap: 6px; }
@@ -131,13 +140,17 @@
             start / stopAt:   klippet spelas från start och pausar vid stopAt (sekunder)
             revealEnd:        facit-klippet spelas från stopAt hit (utelämna = till slutet)
             revealFile:       för bilder: en annan bild som visas vid facit
+            showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
    type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
             och poängen delas ut efter slutplacering.
    ===================================================================== */
+// Poäng på vanliga frågor: rätt svar ger base, plus upp till speed extra för snabbhet (jämnt avtagande över svarstiden).
+// Rittävlingarna ger som mest 1000 poäng: snögubben efter precision (betyg x 10), röstningen efter placering (1000 ner till 100).
+const SCORE = { base: 700, speed: 300 };
 const QUIZ = {
-  title: "Julquiz 2026",
+  title: "Julmästaren",
   questions: [
     { q: "Vad sägs härnäst?", time: 20,
       a: ["En sån färg skulle man ha", "En sån skulle man aldrig ha råd med", "Den där var ju inte snygg", "Vad kostar en sån där?"], correct: 0,
@@ -160,14 +173,14 @@ const QUIZ = {
       media: { type: "image", file: "julmust-zoom.jpg", revealFile: "julmust.jpg" } },
     { q: "Vilken julfilm föreställer teckningen?", time: 20,
       a: ["Die Hard", "Love Actually", "Grinchen", "Ensam hemma"], correct: 3,
-      media: { type: "image", file: "teckning.jpg" } },
+      media: { type: "image", file: "teckning.jpg", showAt: "answer" } },
     { q: "Ensam hemma: vad sägs härnäst?", time: 20,
       a: ["Merry Christmas, ya filthy animal", "Keep the change, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 1,
       media: { type: "video", file: "ensamhemma.mp4", start: 0, stopAt: 5 } },
     { type: "draw", q: "Rita den mest proportionerliga snögubben", time: 30,
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
     { type: "vote", q: "Rita Jesu födelse", time: 60,
-      hint: "Välj färger och rita. Sedan röstar alla på varje teckning, från brunt (1) till lila (6)." },
+      hint: "Du har en minut på dig. Välj färger och rita." },
   ],
 };
 
@@ -196,6 +209,12 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 function show(...nodes) { app.replaceChildren(...nodes); }
+function clipName(v) {      // högst 16 synliga tecken; emojier räknas som ett tecken och klipps aldrig itu
+  const t = String(v || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  let parts;
+  try { parts = Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); } catch (e) { parts = Array.from(t); }
+  return parts.slice(0, 16).join("").slice(0, 120);
+}
 function randCode() { const s = "ABCDEFGHJKLMNPRSTUVXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += s[Math.floor(Math.random() * s.length)]; return c; }
 function peerId(code) { return "julquiz2026-" + code.toLowerCase(); }
 function baseUrl() { return location.href.split("?")[0].split("#")[0]; }
@@ -206,8 +225,8 @@ function withLocal(u) { return LOCAL ? u + "&lokal=1" : u; }
 const PEN = 12, ERASER = 60;
 const DRAW_COLORS = ["#1c2b24", "#7a4a21", "#c62839", "#e8791c", "#f2c21b", "#2c8a3d", "#1f6fd1", "#7b3fc4", "#e8b98f"];
 const VOTE = [
-  { v: 1, n: "Brunt", c: "#6b4423", ink: "#fff" }, { v: 2, n: "Beige", c: "#d9c4a0", ink: "#2a1d00" }, { v: 3, n: "Gult", c: "#f2c21b", ink: "#2a1d00" },
-  { v: 4, n: "Orange", c: "#e8791c", ink: "#fff" }, { v: 5, n: "Blått", c: "#1f6fd1", ink: "#fff" }, { v: 6, n: "Lila", c: "#7b3fc4", ink: "#fff" },
+  { v: 1, n: "Dålig", c: "#6b4423", ink: "#fff" }, { v: 2, n: "Okej", c: "#d9c4a0", ink: "#2a1d00" }, { v: 3, n: "Bra", c: "#f2c21b", ink: "#2a1d00" },
+  { v: 4, n: "Jättebra", c: "#e8791c", ink: "#fff" }, { v: 5, n: "Fantastisk", c: "#1f6fd1", ink: "#fff" }, { v: 6, n: "Wow", c: "#7b3fc4", ink: "#fff" },
 ];
 function paintStroke(ctx, s, k, pen, eraser) {
   const p = s.p;
@@ -457,7 +476,7 @@ function runHost() {
       }
       if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
       if (m.t === "join" && typeof m.pid === "string" && m.pid.length < 40) {
-        const name = String(m.name || "").trim().slice(0, 16) || "Namnlös";
+        const name = clipName(m.name) || "Namnlös";
         if (!G.players[m.pid]) G.players[m.pid] = { name, score: 0, answers: {} };
         else G.players[m.pid].name = name;
         connOf[m.pid] = cid; pidOf[cid] = m.pid; save();
@@ -525,6 +544,7 @@ function runHost() {
     if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
     else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering"); }
     else if (G.phase === "answering") endQuestion();
+    else if (G.phase === "voteintro") setPhase("voting");
     else if (G.phase === "voting") advanceVote();
     else if (G.phase === "reveal") {
       if (QUIZ.questions[G.qi].type === "draw" && (G.step || 0) < 2 && drawSubs().length > 1) { G.step = (G.step || 0) + 1; save(); render(); }
@@ -548,7 +568,7 @@ function runHost() {
         G.order = Object.keys(G.players).filter((pid) => { const an = G.players[pid].answers[G.qi]; return an && an.strokes && an.strokes.length; });
         for (let i = G.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [G.order[i], G.order[j]] = [G.order[j], G.order[i]]; }
         for (const pid of G.order) G.players[pid].answers[G.qi].votes = {};
-        G.vi = 0; G.step = 0; setPhase(G.order.length ? "voting" : "reveal"); return;
+        G.vi = 0; G.step = 0; setPhase(G.order.length ? "voteintro" : "reveal"); return;
       }
       for (const p of Object.values(G.players)) {
         const an = p.answers[G.qi]; if (!an || !an.strokes) continue;
@@ -560,7 +580,7 @@ function runHost() {
     }
     for (const p of Object.values(G.players)) {
       const an = p.answers[G.qi];
-      if (an && an.choice === q.correct) { an.pts = Math.round((1 - Math.min(an.ms, T) / T / 2) * 1000) * (q.double ? 2 : 1); p.score += an.pts; }
+      if (an && an.choice === q.correct) { an.pts = Math.round(SCORE.base + SCORE.speed * (1 - Math.min(an.ms, T) / T)) * (q.double ? 2 : 1); p.score += an.pts; }
     }
     setPhase("reveal");
   }
@@ -659,7 +679,7 @@ function runHost() {
       const f = (G.phase === "reveal" && m.revealFile && mediaFiles[m.revealFile.toLowerCase()]) || mediaFiles[m.file.toLowerCase()];
       if (node.getAttribute("src") !== f) node.setAttribute("src", f);
     }
-    return h("div", { class: "media" + (small ? " small" : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
+    return h("div", { class: "media" + (small ? (node.tagName === "IMG" ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
   }
 
   /* ---- rendering ---- */
@@ -734,18 +754,23 @@ function runHost() {
             h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar")))));
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
-      setStage(head, mediaBlock(G.qi, false) || h("div", { class: "media" }));
+      setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || h("div", { class: "media" }));
     } else if (G.phase === "answering") {
       nextBtn.textContent = isDraw ? "Avsluta ritandet" : "Avsluta svarstiden";
       setStage(head, mediaBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
       tickTimer = setInterval(tick, 200);
+    } else if (G.phase === "voteintro") {
+      nextBtn.textContent = "Börja rösta";
+      setStage(h("div", { class: "qnum" }, q.q), h("h1", { class: "qtext" }, "Dags att rösta!"),
+        h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center;max-width:26em" }, "Teckningarna visas en i taget. Rösta på mobilen med färgen som passar. Du kan inte rösta på din egen."),
+        h("div", { class: "votekey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, h("b", {}, o.n), h("span", {}, o.v)))));
     } else if (G.phase === "voting") {
       nextBtn.textContent = G.vi === G.order.length - 1 ? "Visa resultatet" : "Nästa teckning";
       const p = G.players[G.order[G.vi]], an = p.answers[G.qi];
       splashLayer = h("div", { class: "splashes" });
       setStage(h("div", { class: "qnum" }, q.q + " · teckning " + (G.vi + 1) + " av " + G.order.length),
         h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, sketch(an.strokes, 700, "dcanvas vote"), h("div", { class: "dname" }, p.name))),
-        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.v + " " + o.n))));
+        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
       for (const v of Object.values(an.votes)) addSplash(v, false);
     } else if (G.phase === "reveal") {
       nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Topplista";
@@ -794,8 +819,8 @@ function runPlayer(code) {
   function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", pid, qi: drawQi, strokes }); }
 
   function askName() {
-    const inp = h("input", { type: "text", placeholder: "Ditt namn", maxlength: "16", value: name, autocomplete: "off" });
-    const go = () => { const v = inp.value.trim(); if (!v) return; name = v.slice(0, 16); store.set("julquiz-name", name); start(); };
+    const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", maxlength: "80", value: name, autocomplete: "off" });
+    const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-name", name); start(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     show(h("div", { class: "center" }, h("h1", { style: "margin:0;color:var(--gold);font-size:2.4rem" }, QUIZ.title),
       h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, h("button", { class: "btn", onclick: go }, "Gå med")),
@@ -845,13 +870,16 @@ function runPlayer(code) {
     if (!S) return wrap(mid(h("div", { class: "big" }, connected ? "Ansluten" : "Ansluter…"), h("span", { class: "muted" }, "Spelkod " + code)));
     if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart.")));
     if (S.phase === "intro") return wrap(mid(h("span", { class: "muted" }, "Fråga " + (S.qi + 1) + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
+    if (S.phase === "voteintro") return wrap(h("div", { class: "pq serif" }, "Dags att rösta!"),
+      h("div", { class: "muted", style: "text-align:center" }, "Teckningarna visas en i taget på tv:n. Välj färgen som passar."),
+      h("div", { class: "pkey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, o.n))));
     if (S.phase === "voting") {
       const own = S.artist === pid;
       return wrap(h("div", { class: "pq serif" }, own ? "Din teckning visas nu" : "Vad tycker du om teckningen?"),
         h("div", { class: "muted", style: "text-align:center" }, "Teckning " + (S.vi + 1) + " av " + S.vn),
         own ? mid(h("div", { class: "big" }, "Du kan inte rösta på din egen."), h("span", { class: "muted" }, "Titta på tv:n och se vad de andra tycker."))
           : h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " unpicked"),
-              style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vnum" }, o.v), h("span", {}, o.n)))),
+              style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
         picked !== null && !own ? h("div", { class: "muted", style: "text-align:center" }, "Röst lagd.") : null);
     }
     if (S.phase === "answering" && S.type !== "quiz") {
@@ -953,6 +981,10 @@ function runBots(code, n) {
 }
 
 /* ============================ Start ============================ */
+// Lås zoomen på mobilen: ingen nyp-zoom och ingen dubbeltryckszoom, så att man inte råkar trycka fel.
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 const joinCode = (params.get("spela") || "").trim().toUpperCase();
 const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
 if (params.has("host")) runHost();
