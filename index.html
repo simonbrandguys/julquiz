@@ -421,7 +421,8 @@ function runHost() {
   if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0 };
   if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
   let saveT = null;
-  const saveNow = () => { clearTimeout(saveT); store.set("julquiz-host", G); };
+  let resetting = false;
+  const saveNow = () => { clearTimeout(saveT); if (!resetting) store.set("julquiz-host", G); };
   const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); };   // samlar ihop täta ändringar
   saveNow();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
   window.addEventListener("pagehide", saveNow);
@@ -607,7 +608,7 @@ function runHost() {
   }
   function resetGame() {
     if (!confirm("Nollställa spelet? Alla poäng och spelare tas bort.")) return;
-    store.del("julquiz-host"); location.reload();
+    resetting = true; clearTimeout(saveT); store.del("julquiz-host"); location.reload();
   }
 
   /* ---- media (ligger bara på värdens dator) ---- */
