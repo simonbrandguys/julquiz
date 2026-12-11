@@ -381,9 +381,9 @@ function hostTransport(code, cb) {
   const lastSeen = {};
   const r = relay(code, { onOpen: cb.onOpen, onDown() { cb.onError("Tappade kontakten med servern. Ansluter igen…"); }, onError: cb.onError });
   r.start([r.base + "/up"], (d) => { if (typeof d.from !== "string" || d.from.length > 30) return; lastSeen[d.from] = Date.now(); cb.onMsg(d.from, d.msg); });
-  setInterval(() => {      // spelare som varit tysta i 12 s räknas som frånkopplade
+  setInterval(() => {      // spelare som varit tysta i 15 s räknas som frånkopplade
     const now = Date.now();
-    for (const id of Object.keys(lastSeen)) if (now - lastSeen[id] > 12000) { delete lastSeen[id]; cb.onClose(id); }
+    for (const id of Object.keys(lastSeen)) if (now - lastSeen[id] > 15000) { delete lastSeen[id]; cb.onClose(id); }
   }, 3000);
   return { send(id, msg) { r.publish(r.base + "/down/" + id, { msg }); }, broadcast(msg) { r.publish(r.base + "/all", { msg }); } };
 }
@@ -399,7 +399,7 @@ function playerTransport(code, cb) {
   const r = relay(code, { onOpen: cb.onOpen, onDown: cb.onClose, onError: cb.onError });
   r.start([r.base + "/down/" + id, r.base + "/all"], (d) => cb.onMsg(d.msg));
   const send = (msg) => r.publish(r.base + "/up", { from: id, msg });
-  setInterval(() => send({ t: "hb" }), 4000);   // livstecken till värden
+  setInterval(() => send(cb.hb ? cb.hb() : { t: "hb" }), 3000);   // livstecken till värden
   return { send };
 }
 
@@ -452,6 +452,9 @@ function runHost() {
     onClose(cid) { const pid = pidOf[cid]; delete pidOf[cid]; if (pid && connOf[pid] === cid) delete connOf[pid]; refreshPlayers(); checkVotesDone(); },
     onMsg(cid, m) {
       if (!m || typeof m !== "object") return;
+      if (typeof m.pid === "string" && G.players[m.pid] && pidOf[cid] !== m.pid) {   // känd spelare på ny eller återupptagen anslutning
+        pidOf[cid] = m.pid; connOf[m.pid] = cid; refreshPlayers();
+      }
       if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
       if (m.t === "join" && typeof m.pid === "string" && m.pid.length < 40) {
         const name = String(m.name || "").trim().slice(0, 16) || "Namnlös";
@@ -788,7 +791,7 @@ function runPlayer(code) {
   if (!pid) { pid = "u" + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("julquiz-pid", pid); }
   let name = store.get("julquiz-name") || "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
   let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "";
-  function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", qi: drawQi, strokes }); }
+  function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", pid, qi: drawQi, strokes }); }
 
   function askName() {
     const inp = h("input", { type: "text", placeholder: "Ditt namn", maxlength: "16", value: name, autocomplete: "off" });
@@ -807,6 +810,7 @@ function runPlayer(code) {
         connected = true; note = ""; net.send({ t: "join", pid, name }); if (!S) render();
         setTimeout(() => { if (!S) { note = "Får inget svar från värden. Kontrollera spelkoden och att värdsidan är öppen."; render(); } }, 7000);
       },
+      hb() { return { t: "hb", pid }; },
       onClose() { connected = false; note = "Tappade kontakten. Ansluter igen…"; render(); },
       onError(msg) { note = msg; render(); },
       onMsg(m) {
@@ -827,11 +831,11 @@ function runPlayer(code) {
   }
   function answer(i) {
     if (picked !== null || !S || S.phase !== "answering") return;
-    picked = i; net.send({ t: "answer", qi: S.qi, choice: i }); render();
+    picked = i; net.send({ t: "answer", pid, qi: S.qi, choice: i }); render();
   }
   function vote(v) {
     if (picked !== null || !S || S.phase !== "voting" || S.artist === pid) return;
-    picked = v; net.send({ t: "vote", qi: S.qi, vi: S.vi, v }); render();
+    picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: S.vi, v }); render();
   }
   function render() {
     clearInterval(barTimer);
@@ -930,18 +934,19 @@ function runBots(code, n) {
     let first = true;
     const net = playerTransport(code, {
       onOpen() { if (first) { first = false; up++; status.textContent = up + " av " + n + " anslutna"; } net.send({ t: "join", pid, name }); },
+      hb() { return { t: "hb", pid }; },
       onClose() {}, onError() {},
       onMsg(m) {
         if (!m) return;
         if (m.t === "who") return net.send({ t: "join", pid, name });
-        if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", qi: m.qi, strokes: doodle(true) }); } return; }
+        if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(true) }); } return; }
         if (m.t !== "state" || !m.per) return;
         const me = m.per[pid]; if (!me) return net.send({ t: "join", pid, name });
         if (m.phase === "answering" && me.answered === null) {
-          if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", qi: m.qi, choice: Math.floor(Math.random() * 4) }));
-          else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", qi: m.qi, strokes: doodle(m.type === "vote") }));
+          if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
+          else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
         }
-        if (m.phase === "voting" && m.artist !== pid && me.answered === null) later("v" + m.qi + "_" + m.vi, 500, 4000, () => net.send({ t: "vote", qi: m.qi, vi: m.vi, v: 1 + Math.floor(Math.random() * 6) }));
+        if (m.phase === "voting" && m.artist !== pid && me.answered === null) later("v" + m.qi + "_" + m.vi, 500, 4000, () => net.send({ t: "vote", pid, qi: m.qi, vi: m.vi, v: 1 + Math.floor(Math.random() * 6) }));
       },
     });
   }
