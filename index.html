@@ -86,6 +86,25 @@
   .dname { display: flex; gap: 18px; align-items: baseline; font-size: 1.5rem; font-weight: 700; }
   .dname .pts { color: var(--gold); }
   .gallery { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  .dcanvas.mini { height: 22vh; }
+  .dcanvas.vote { height: 54vh; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  .votestage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .splashes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .splat { position: absolute; transform: translate(-50%, -50%); }
+  .splat.pop { animation: pop .5s cubic-bezier(.2, 1.7, .4, 1); }
+  @keyframes pop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+  .votecard { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; color: var(--dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+  .vgrid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px; min-height: 60vh; }
+  .vbtn { font-weight: 700; font-size: 1.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; }
+  .vbtn .vnum { font-size: 2.2rem; line-height: 1; }
+  .vbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
+  .vbtn.unpicked { opacity: .3; }
+  .swatches { display: flex; gap: 6px; }
+  .sw { flex: 1; height: 38px; border-radius: 10px; border: 3px solid rgba(255,255,255,.28); }
+  .sw.on { border-color: #fff; box-shadow: 0 0 0 2px #000 inset; }
   .player.fixed { height: 100dvh; min-height: 0; overflow: hidden; }
   .padwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .pad { background: #f6efe0; border-radius: 14px; touch-action: none; }
@@ -114,6 +133,8 @@
             revealFile:       för bilder: en annan bild som visas vid facit
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
+   type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
+            och poängen delas ut efter slutplacering.
    ===================================================================== */
 const QUIZ = {
   title: "Julquiz 2026",
@@ -145,6 +166,8 @@ const QUIZ = {
       media: { type: "video", file: "ensamhemma.mp4", start: 0, stopAt: 5 } },
     { type: "draw", q: "Rita den mest proportionerliga snögubben", time: 30,
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
+    { type: "vote", q: "Rita Jesu födelse", time: 60,
+      hint: "Välj färger och rita. Sedan röstar alla på varje teckning, från brunt (1) till lila (6)." },
   ],
 };
 
@@ -181,9 +204,15 @@ function withLocal(u) { return LOCAL ? u + "&lokal=1" : u; }
 /* ============================ Ritning ============================ */
 // Ritytan är 1000 x 1333 enheter (3:4). Ett streck: { e: 0 penna | 1 sudd, p: [x, y, x, y, ...] }
 const PEN = 12, ERASER = 60;
+const DRAW_COLORS = ["#1c2b24", "#7a4a21", "#c62839", "#e8791c", "#f2c21b", "#2c8a3d", "#1f6fd1", "#7b3fc4", "#e8b98f"];
+const VOTE = [
+  { v: 1, n: "Brunt", c: "#6b4423", ink: "#fff" }, { v: 2, n: "Beige", c: "#d9c4a0", ink: "#2a1d00" }, { v: 3, n: "Gult", c: "#f2c21b", ink: "#2a1d00" },
+  { v: 4, n: "Orange", c: "#e8791c", ink: "#fff" }, { v: 5, n: "Blått", c: "#1f6fd1", ink: "#fff" }, { v: 6, n: "Lila", c: "#7b3fc4", ink: "#fff" },
+];
 function paintStroke(ctx, s, k, pen, eraser) {
   const p = s.p;
   ctx.globalCompositeOperation = s.e ? "destination-out" : "source-over";
+  ctx.strokeStyle = DRAW_COLORS[s.c] || DRAW_COLORS[0];
   ctx.lineWidth = (s.e ? eraser : pen) * k;
   ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
   if (p.length === 2) ctx.lineTo(p[0] * k + 0.01, p[1] * k);
@@ -203,9 +232,10 @@ function cleanStrokes(input) {
   if (!Array.isArray(input)) return out;
   for (const s of input.slice(0, 400)) {
     if (!s || !Array.isArray(s.p) || s.p.length < 2 || s.p.length % 2) continue;
-    const p = s.p.slice(0, 6000).map((v) => Math.max(-50, Math.min(1400, Math.round(Number(v) || 0))));
-    total += p.length; if (total > 40000) break;
-    out.push({ e: s.e ? 1 : 0, p });
+    const p = s.p.slice(0, 4000).map((v) => Math.max(-50, Math.min(1400, Math.round(Number(v) || 0))));
+    total += p.length; if (total > 16000) break;
+    const c = Number(s.c) | 0;
+    out.push(c > 0 && c < DRAW_COLORS.length ? { e: s.e ? 1 : 0, c, p } : { e: s.e ? 1 : 0, p });
   }
   return out;
 }
@@ -254,6 +284,61 @@ function analyzeSnowman(strokes) {
     balls: balls.map((b) => ({ cx: Math.round(b.cx), cy: Math.round(b.cy), d: Math.round(b.d) })) };
 }
 
+function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
+  const src = strokeCanvas(strokes, W, PEN, ERASER);
+  const c = h("canvas", { class: cls, width: W, height: src.height }), ctx = c.getContext("2d");
+  ctx.fillStyle = "#f6efe0"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
+  return c;
+}
+
+/* ============================ Ljud och färgskvättar (värden) ============================ */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+function beep(ac, type, f0, f1, t0, dur, vol, cutoff) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = o;
+  if (cutoff) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; o.connect(f); out = f; }
+  out.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  return g;
+}
+function playVote(v) {
+  const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02;
+  if (v === 1) {                       // prutt
+    const g = beep(ac, "sawtooth", 115, 52, t, 0.55, 0.5, 420);
+    const l = ac.createOscillator(), lg = ac.createGain(); l.type = "square"; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(19, t + 0.55);
+    lg.gain.value = 0.35; l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t + 0.6);
+  } else if (v === 2) {                // ledsen trombon
+    beep(ac, "sawtooth", 233, 220, t, 0.28, 0.22, 900); beep(ac, "sawtooth", 208, 175, t + 0.3, 0.5, 0.22, 800);
+  } else if (v === 3) {                // neutralt pip
+    beep(ac, "triangle", 392, 392, t, 0.16, 0.25); beep(ac, "triangle", 392, 392, t + 0.2, 0.16, 0.25);
+  } else if (v === 4) {                // glad plingning
+    beep(ac, "triangle", 523, 523, t, 0.16, 0.28); beep(ac, "triangle", 659, 659, t + 0.14, 0.3, 0.28);
+  } else if (v === 5) {                // ljust arpeggio
+    [523, 659, 784, 1047].forEach((f, i) => beep(ac, "triangle", f, f, t + i * 0.09, 0.3, 0.26));
+  } else {                             // fanfar
+    const seq = [[392, 0, .13], [523, .14, .13], [659, .28, .13], [784, .42, .55]];
+    for (const [f, d, len] of seq) { beep(ac, "sawtooth", f, f, t + d, len, 0.2, 2400); beep(ac, "square", f * 0.7937, f * 0.7937, t + d, len, 0.07, 1800); }
+    beep(ac, "sawtooth", 1047, 1047, t + 0.62, 0.5, 0.14, 2600);
+  }
+}
+function splatNode(color, size) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-110 -110 220 220"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+  const n = 9 + Math.floor(Math.random() * 5), pts = [], rot = Math.random() * 6.28;
+  for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * Math.PI * 2, r = i % 2 ? 34 + Math.random() * 14 : 58 + Math.random() * 30; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const last = pts[pts.length - 1]; let d = "M" + ((last[0] + pts[0][0]) / 2).toFixed(1) + " " + ((last[1] + pts[0][1]) / 2).toFixed(1);
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; d += " Q" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " " + ((p[0] + q[0]) / 2).toFixed(1) + " " + ((p[1] + q[1]) / 2).toFixed(1); }
+  const path = document.createElementNS(NS, "path"); path.setAttribute("d", d + "Z"); path.setAttribute("fill", color); svg.append(path);
+  for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = 86 + Math.random() * 16, c = document.createElementNS(NS, "circle"); c.setAttribute("cx", (Math.cos(a) * r).toFixed(1)); c.setAttribute("cy", (Math.sin(a) * r).toFixed(1)); c.setAttribute("r", (3 + Math.random() * 6).toFixed(1)); c.setAttribute("fill", color); svg.append(c); }
+  return svg;
+}
+
 /* ============================ Nätverk ============================ */
 // Meddelandena går via publika MQTT-servrar (WebSocket), så att mobilerna når värden oavsett nätverk.
 // Båda servrarna används samtidigt som reserv för varandra; dubbletter filtreras bort.
@@ -261,12 +346,12 @@ const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884
 function relay(code, cb) {
   const clients = [], seen = new Set(), dec = new TextDecoder(); let up = 0;
   const base = "julquiz2026/" + code.toLowerCase();
-  function start(subTopic, onPayload) {
+  function start(subTopics, onPayload) {
     if (typeof mqtt === "undefined") { setTimeout(() => cb.onError("Kunde inte ladda nätverksbiblioteket. Kontrollera internet."), 0); return; }
     for (const url of BROKERS) {
       const c = mqtt.connect(url, { clientId: "jq_" + Math.random().toString(36).slice(2, 12), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 20 });
       c._up = false;
-      c.on("connect", () => { c.subscribe(subTopic, { qos: 1 }, (err) => { if (err) return; if (!c._up) { c._up = true; up++; } cb.onOpen(); }); });
+      c.on("connect", () => { c.subscribe(subTopics, { qos: 1 }, (err) => { if (err) return; if (!c._up) { c._up = true; up++; } cb.onOpen(); }); });
       c.on("close", () => { if (c._up) { c._up = false; up--; if (up === 0) cb.onDown(); } });
       c.on("message", (topic, payload) => {
         let d; try { d = JSON.parse(dec.decode(payload)); } catch (e) { return; }
@@ -291,28 +376,28 @@ function hostTransport(code, cb) {
     const bc = new BroadcastChannel(peerId(code));
     bc.onmessage = (e) => { const d = e.data; if (d && d.to === "host") cb.onMsg(d.from, d.msg); };
     setTimeout(cb.onOpen, 0);
-    return { send(id, msg) { bc.postMessage({ to: id, msg }); } };
+    return { send(id, msg) { bc.postMessage({ to: id, msg }); }, broadcast(msg) { bc.postMessage({ to: "*", msg }); } };
   }
   const lastSeen = {};
   const r = relay(code, { onOpen: cb.onOpen, onDown() { cb.onError("Tappade kontakten med servern. Ansluter igen…"); }, onError: cb.onError });
-  r.start(r.base + "/up", (d) => { if (typeof d.from !== "string" || d.from.length > 30) return; lastSeen[d.from] = Date.now(); cb.onMsg(d.from, d.msg); });
+  r.start([r.base + "/up"], (d) => { if (typeof d.from !== "string" || d.from.length > 30) return; lastSeen[d.from] = Date.now(); cb.onMsg(d.from, d.msg); });
   setInterval(() => {      // spelare som varit tysta i 12 s räknas som frånkopplade
     const now = Date.now();
     for (const id of Object.keys(lastSeen)) if (now - lastSeen[id] > 12000) { delete lastSeen[id]; cb.onClose(id); }
   }, 3000);
-  return { send(id, msg) { r.publish(r.base + "/down/" + id, { msg }); } };
+  return { send(id, msg) { r.publish(r.base + "/down/" + id, { msg }); }, broadcast(msg) { r.publish(r.base + "/all", { msg }); } };
 }
 function playerTransport(code, cb) {
   if (LOCAL) {
     const id = "p" + Math.random().toString(36).slice(2);
     const bc = new BroadcastChannel(peerId(code));
-    bc.onmessage = (e) => { const d = e.data; if (d && d.to === id) cb.onMsg(d.msg); };
+    bc.onmessage = (e) => { const d = e.data; if (d && (d.to === id || d.to === "*")) cb.onMsg(d.msg); };
     setTimeout(cb.onOpen, 0);
     return { send(msg) { bc.postMessage({ to: "host", from: id, msg }); } };
   }
   const id = "c" + Math.random().toString(36).slice(2, 12);
   const r = relay(code, { onOpen: cb.onOpen, onDown: cb.onClose, onError: cb.onError });
-  r.start(r.base + "/down/" + id, (d) => cb.onMsg(d.msg));
+  r.start([r.base + "/down/" + id, r.base + "/all"], (d) => cb.onMsg(d.msg));
   const send = (msg) => r.publish(r.base + "/up", { from: id, msg });
   setInterval(() => send({ t: "hb" }), 4000);   // livstecken till värden
   return { send };
@@ -335,8 +420,13 @@ function runHost() {
   let G = store.get("julquiz-host");
   if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0 };
   if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
-  const save = () => store.set("julquiz-host", G);
-  save();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
+  let saveT = null;
+  const saveNow = () => { clearTimeout(saveT); store.set("julquiz-host", G); };
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); };   // samlar ihop täta ändringar
+  saveNow();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
+  window.addEventListener("pagehide", saveNow);
+  document.addEventListener("pointerdown", audio); document.addEventListener("keydown", audio);
+  let voteTimer = null, splashLayer = null;
   const connOf = {}, pidOf = {};            // pid -> anslutning, anslutning -> pid
   const mediaFiles = {}, mediaNodes = {};   // filnamn -> objectURL, frågeindex -> element
   let endTimer = null, tickTimer = null, netStatus = "Ansluter…";
@@ -358,7 +448,7 @@ function runHost() {
   const net = hostTransport(G.code, {
     onOpen() { netStatus = "Redo"; tick(); },
     onError(msg) { netStatus = msg; tick(); },
-    onClose(cid) { const pid = pidOf[cid]; delete pidOf[cid]; if (pid && connOf[pid] === cid) delete connOf[pid]; refreshPlayers(); },
+    onClose(cid) { const pid = pidOf[cid]; delete pidOf[cid]; if (pid && connOf[pid] === cid) delete connOf[pid]; refreshPlayers(); checkVotesDone(); },
     onMsg(cid, m) {
       if (!m || typeof m !== "object") return;
       if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
@@ -367,21 +457,28 @@ function runHost() {
         if (!G.players[m.pid]) G.players[m.pid] = { name, score: 0, answers: {} };
         else G.players[m.pid].name = name;
         connOf[m.pid] = cid; pidOf[cid] = m.pid; save();
-        net.send(cid, stateFor(m.pid)); refreshPlayers();
+        net.send(cid, buildState()); refreshPlayers();
       } else if (m.t === "answer") {
         const pid = pidOf[cid], p = G.players[pid];
-        if (!p || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi] || ![0, 1, 2, 3].includes(m.choice) || QUIZ.questions[G.qi].type === "draw") return;
+        if (!p || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi] || ![0, 1, 2, 3].includes(m.choice) || QUIZ.questions[G.qi].type) return;
         p.answers[G.qi] = { choice: m.choice, ms: Date.now() - G.startedAt, pts: 0 };
-        save(); net.send(cid, stateFor(pid)); tick();
+        save(); net.send(cid, buildState()); tick();
         const online = Object.keys(connOf);
         if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
       } else if (m.t === "draw") {
         const pid = pidOf[cid], p = G.players[pid], q = QUIZ.questions[G.qi];
-        if (!p || !q || q.type !== "draw" || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi]) return;
+        if (!p || !q || !q.type || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi]) return;
         p.answers[G.qi] = { strokes: cleanStrokes(m.strokes), score: 0, pts: 0 };
-        save(); net.send(cid, stateFor(pid)); tick();
+        save(); net.send(cid, buildState()); tick();
         const online = Object.keys(connOf);
         if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
+      } else if (m.t === "vote") {
+        const pid = pidOf[cid];
+        if (!pid || !G.players[pid] || G.phase !== "voting" || m.qi !== G.qi || m.vi !== G.vi || ![1, 2, 3, 4, 5, 6].includes(m.v)) return;
+        const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
+        if (pid === artist || an.votes[pid] !== undefined) return;
+        an.votes[pid] = m.v; save(); net.send(cid, buildState());
+        addSplash(m.v, true); tick(); checkVotesDone();
       }
     },
   });
@@ -392,30 +489,39 @@ function runHost() {
   }
 
   function ranking() { return Object.entries(G.players).map(([pid, p]) => ({ pid, name: p.name, score: p.score })).sort((a, b) => b.score - a.score); }
-  function stateFor(pid) {
-    const p = G.players[pid], q = QUIZ.questions[G.qi], r = ranking();
-    const s = { t: "state", phase: G.phase, qi: G.qi, total: N, name: p.name, score: p.score, rank: r.findIndex((x) => x.pid === pid) + 1, players: r.length };
-    const draw = q && q.type === "draw";
-    if (q && G.phase !== "lobby" && G.phase !== "final") { s.q = q.q; s.double = !!q.double; s.type = draw ? "draw" : "quiz"; }
+  function buildState() {     // ett och samma meddelande till alla; varje spelare läser sin egen rad i per
+    const q = QUIZ.questions[G.qi], r = ranking(), kind = q ? (q.type || "quiz") : null;
+    const shown = G.phase === "reveal" || G.phase === "scores";
+    const s = { t: "state", phase: G.phase, qi: G.qi, total: N, players: r.length, per: {} };
+    if (q && G.phase !== "lobby" && G.phase !== "final") { s.q = q.q; s.double = !!q.double; s.type = kind; }
     if (q && G.phase === "answering") {
       s.time = q.time * 1000; s.remaining = G.startedAt + q.time * 1000 - Date.now();
-      if (draw) { s.hint = q.hint || ""; s.answered = p.answers[G.qi] ? true : null; }
-      else { s.a = q.a; s.answered = p.answers[G.qi] ? p.answers[G.qi].choice : null; }
+      if (kind === "quiz") s.a = q.a; else s.hint = q.hint || "";
     }
-    if (q && (G.phase === "reveal" || G.phase === "scores")) {
-      const an = p.answers[G.qi];
-      if (draw) s.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
-      else { s.result = an ? { correct: an.choice === q.correct, pts: an.pts } : { correct: false, pts: 0, missed: true }; s.correctText = q.a[q.correct]; }
-    }
+    const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
+    if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; }
+    if (q && shown && kind === "quiz") s.correctText = q.a[q.correct];
+    r.forEach((x, i) => {
+      const p = G.players[x.pid], an = q ? p.answers[G.qi] : null, o = { score: p.score, rank: i + 1 };
+      if (G.phase === "answering") o.answered = an ? (kind === "quiz" ? an.choice : true) : null;
+      if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
+      if (q && shown) {
+        if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, pts: an.pts } : { correct: false, pts: 0, missed: true };
+        else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
+        else o.result = an && an.place ? { vote: true, place: an.place, of: an.of, pts: an.pts } : { vote: true, missed: true, pts: 0 };
+      }
+      s.per[x.pid] = o;
+    });
     return s;
   }
-  function pushAll() { for (const [pid, cid] of Object.entries(connOf)) net.send(cid, stateFor(pid)); }
+  function pushAll() { net.broadcast(buildState()); }
 
-  function setPhase(ph) { G.phase = ph; save(); render(); pushAll(); }
+  function setPhase(ph) { G.phase = ph; saveNow(); render(); pushAll(); }
   function next() {
     if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
     else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering"); }
     else if (G.phase === "answering") endQuestion();
+    else if (G.phase === "voting") advanceVote();
     else if (G.phase === "reveal") {
       if (QUIZ.questions[G.qi].type === "draw" && (G.step || 0) < 2 && drawSubs().length > 1) { G.step = (G.step || 0) + 1; save(); render(); }
       else setPhase(G.qi === N - 1 ? "final" : "scores");
@@ -426,7 +532,7 @@ function runHost() {
     if (G.phase !== "answering") return;
     clearTimeout(endTimer);
     const q = QUIZ.questions[G.qi], T = q.time * 1000;
-    if (q.type === "draw") {
+    if (q.type) {
       const online = Object.keys(connOf);
       if (!collecting && online.some((id) => !G.players[id].answers[G.qi])) {   // hämta in det som hunnit ritas
         collecting = true;
@@ -434,6 +540,12 @@ function runHost() {
         endTimer = setTimeout(endQuestion, 1500); return;
       }
       collecting = false;
+      if (q.type === "vote") {         // visa teckningarna en i taget i slumpad ordning och låt alla rösta
+        G.order = Object.keys(G.players).filter((pid) => { const an = G.players[pid].answers[G.qi]; return an && an.strokes && an.strokes.length; });
+        for (let i = G.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [G.order[i], G.order[j]] = [G.order[j], G.order[i]]; }
+        for (const pid of G.order) G.players[pid].answers[G.qi].votes = {};
+        G.vi = 0; G.step = 0; setPhase(G.order.length ? "voting" : "reveal"); return;
+      }
       for (const p of Object.values(G.players)) {
         const an = p.answers[G.qi]; if (!an || !an.strokes) continue;
         const r = analyzeSnowman(an.strokes);
@@ -447,6 +559,51 @@ function runHost() {
       if (an && an.choice === q.correct) { an.pts = Math.round((1 - Math.min(an.ms, T) / T / 2) * 1000) * (q.double ? 2 : 1); p.score += an.pts; }
     }
     setPhase("reveal");
+  }
+  function checkVotesDone() {      // alla anslutna utom konstnären har röstat -> gå vidare efter en kort paus
+    if (G.phase !== "voting") return;
+    const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
+    const voters = Object.keys(connOf).filter((pid) => pid !== artist);
+    if (voters.length && voters.every((pid) => an.votes[pid] !== undefined)) { clearTimeout(voteTimer); voteTimer = setTimeout(advanceVote, 2200); }
+  }
+  function advanceVote() {
+    clearTimeout(voteTimer);
+    if (G.phase !== "voting") return;
+    if (G.vi < G.order.length - 1) { G.vi++; setPhase("voting"); return; }
+    const q = QUIZ.questions[G.qi];
+    const list = G.order.map((pid) => {
+      const an = G.players[pid].answers[G.qi], vs = Object.values(an.votes || {});
+      an.sum = vs.reduce((a, b) => a + b, 0); an.n = vs.length; an.avg = an.n ? an.sum / an.n : 0;
+      return { pid, an };
+    }).sort((a, b) => b.an.avg - a.an.avg || b.an.sum - a.an.sum);
+    let place = 0, prev = null;
+    list.forEach((x, i) => {
+      if (prev === null || x.an.avg !== prev) place = i + 1;
+      prev = x.an.avg; x.an.place = place; x.an.of = list.length;
+      x.an.pts = Math.round(list.length === 1 ? 1000 : 1000 - (place - 1) * 900 / (list.length - 1)) * (q.double ? 2 : 1);
+      G.players[x.pid].score += x.an.pts;
+    });
+    setPhase("reveal");
+  }
+  function voteRanking() {
+    return (G.order || []).map((pid) => ({ name: G.players[pid].name, an: G.players[pid].answers[G.qi] }))
+      .filter((x) => x.an && x.an.place).sort((a, b) => a.an.place - b.an.place || b.an.sum - a.an.sum);
+  }
+  function addSplash(v, live) {
+    const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return;
+    const node = h("div", { class: "splat" + (live ? " pop" : "") }, splatNode(o.c, 110 + Math.random() * 90));
+    const side = Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28;
+    node.style.left = side + "%"; node.style.top = (10 + Math.random() * 80) + "%";
+    splashLayer.append(node);
+    if (live) playVote(v);
+  }
+  function voteReveal() {
+    const list = voteRanking();
+    if (!list.length) return [h("p", { class: "muted" }, "Ingen hann rita något.")];
+    const card = (x, big) => h("div", { class: "dcard" }, sketch(x.an.strokes, big ? 700 : 300, "dcanvas" + (big ? " big" : " mini")),
+      h("div", { class: "dname" }, h("span", {}, x.an.place + ". " + x.name), h("span", { class: "pts" }, "snitt " + x.an.avg.toFixed(1).replace(".", ","))),
+      h("div", { class: "muted" }, "+" + x.an.pts + " p"));
+    return [h("div", { class: "qnum" }, "Vinnare"), card(list[0], true), list.length > 1 ? h("div", { class: "gallery" }, list.slice(1).map((x) => card(x, false))) : null];
   }
   function resetGame() {
     if (!confirm("Nollställa spelet? Alla poäng och spelare tas bort.")) return;
@@ -552,7 +709,7 @@ function runHost() {
     const q = QUIZ.questions[G.qi];
     prog.textContent = q && G.phase !== "final" ? "Fråga " + (G.qi + 1) + " av " + N : "";
     nextBtn.style.display = G.phase === "final" ? "none" : "";
-    const isDraw = q && q.type === "draw";
+    const isDraw = q && !!q.type, isVote = q && q.type === "vote";
     const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + (G.qi + 1) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
       isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center" }, q.hint || "") : null] : [];
     if (G.phase === "lobby") {
@@ -569,7 +726,8 @@ function runHost() {
             h("b", {}, "Klipp och bilder"), h("span", { class: "muted" }, "Välj alla mediafiler på en gång. De stannar på den här datorn."),
             h("input", { type: "file", multiple: true, accept: "video/*,audio/*,image/*", onchange: onPickFiles }),
             h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
-          h("div", {}, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet")))));
+          h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
+            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar")))));
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
       setStage(head, mediaBlock(G.qi, false) || h("div", { class: "media" }));
@@ -577,9 +735,18 @@ function runHost() {
       nextBtn.textContent = isDraw ? "Avsluta ritandet" : "Avsluta svarstiden";
       setStage(head, mediaBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
       tickTimer = setInterval(tick, 200);
+    } else if (G.phase === "voting") {
+      nextBtn.textContent = G.vi === G.order.length - 1 ? "Visa resultatet" : "Nästa teckning";
+      const p = G.players[G.order[G.vi]], an = p.answers[G.qi];
+      splashLayer = h("div", { class: "splashes" });
+      setStage(h("div", { class: "qnum" }, q.q + " · teckning " + (G.vi + 1) + " av " + G.order.length),
+        h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, sketch(an.strokes, 700, "dcanvas vote"), h("div", { class: "dname" }, p.name))),
+        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.v + " " + o.n))));
+      for (const v of Object.values(an.votes)) addSplash(v, false);
     } else if (G.phase === "reveal") {
       nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Topplista";
-      if (isDraw) {
+      if (isVote) setStage(head, voteReveal());
+      else if (isDraw) {
         const many = drawSubs().length > 1, step = G.step || 0;
         if (many && step === 0) nextBtn.textContent = "Visa den bästa";
         else if (many && step === 1) nextBtn.textContent = "Visa alla";
@@ -604,6 +771,11 @@ function runHost() {
       const done = Object.values(G.players).filter((p) => p.answers[G.qi]).length;
       s += " · " + done + " av " + Math.max(online, done) + " har svarat";
     }
+    if (G.phase === "voting") {
+      const artist = G.order[G.vi], votes = G.players[artist].answers[G.qi].votes;
+      const voters = Object.keys(connOf).filter((pid) => pid !== artist).length, done = Object.keys(votes).length;
+      s += " · " + done + " av " + Math.max(voters, done) + " har röstat";
+    }
     status.textContent = s;
   }
   render();
@@ -614,7 +786,7 @@ function runPlayer(code) {
   let pid = store.get("julquiz-pid");
   if (!pid) { pid = "u" + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("julquiz-pid", pid); }
   let name = store.get("julquiz-name") || "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
-  let strokes = [], drawQi = -1, tool = 0, sent = false;
+  let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "";
   function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", qi: drawQi, strokes }); }
 
   function askName() {
@@ -639,18 +811,26 @@ function runPlayer(code) {
       onMsg(m) {
         if (m && m.t === "who") { net.send({ t: "join", pid, name }); return; }
         if (m && m.t === "collect") { if (m.qi === drawQi && !sent) { sendDrawing(); render(); } return; }
-        if (!m || m.t !== "state") return;
-        if (m.type === "draw" && m.phase === "answering" && drawQi !== m.qi) { drawQi = m.qi; strokes = []; sent = false; tool = 0; }
-        if (!S || S.qi !== m.qi || S.phase !== m.phase) picked = (m.answered !== null && m.answered !== undefined) ? m.answered : null;
-        if (m.answered !== null && m.answered !== undefined) picked = m.answered;
-        m.endAt = Date.now() + (m.remaining || 0);   // fast sluttid, så att tidsraden inte börjar om när sidan ritas om
-        S = m; render();
+        if (!m || m.t !== "state" || !m.per) return;
+        const mine = m.per[pid];
+        if (!mine) { net.send({ t: "join", pid, name }); return; }          // värden känner inte igen oss: gå med igen
+        const st = Object.assign({}, m, mine); delete st.per;
+        st.endAt = Date.now() + (st.remaining || 0);   // fast sluttid, så att tidsraden inte börjar om när sidan ritas om
+        const key = st.phase + "/" + st.qi + "/" + (st.vi === undefined ? "" : st.vi);
+        if (key !== lastKey) { picked = null; lastKey = key; }
+        if (st.answered !== null && st.answered !== undefined) picked = st.answered;
+        if (st.type !== "quiz" && st.phase === "answering" && drawQi !== st.qi) { drawQi = st.qi; strokes = []; sent = false; tool = 0; color = 0; }
+        S = st; render();
       },
     });
   }
   function answer(i) {
     if (picked !== null || !S || S.phase !== "answering") return;
     picked = i; net.send({ t: "answer", qi: S.qi, choice: i }); render();
+  }
+  function vote(v) {
+    if (picked !== null || !S || S.phase !== "voting" || S.artist === pid) return;
+    picked = v; net.send({ t: "vote", qi: S.qi, vi: S.vi, v }); render();
   }
   function render() {
     clearInterval(barTimer);
@@ -660,15 +840,26 @@ function runPlayer(code) {
     if (!S) return wrap(mid(h("div", { class: "big" }, connected ? "Ansluten" : "Ansluter…"), h("span", { class: "muted" }, "Spelkod " + code)));
     if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart.")));
     if (S.phase === "intro") return wrap(mid(h("span", { class: "muted" }, "Fråga " + (S.qi + 1) + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
-    if (S.phase === "answering" && S.type === "draw") {
+    if (S.phase === "voting") {
+      const own = S.artist === pid;
+      return wrap(h("div", { class: "pq serif" }, own ? "Din teckning visas nu" : "Vad tycker du om teckningen?"),
+        h("div", { class: "muted", style: "text-align:center" }, "Teckning " + (S.vi + 1) + " av " + S.vn),
+        own ? mid(h("div", { class: "big" }, "Du kan inte rösta på din egen."), h("span", { class: "muted" }, "Titta på tv:n och se vad de andra tycker."))
+          : h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " unpicked"),
+              style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vnum" }, o.v), h("span", {}, o.n)))),
+        picked !== null && !own ? h("div", { class: "muted", style: "text-align:center" }, "Röst lagd.") : null);
+    }
+    if (S.phase === "answering" && S.type !== "quiz") {
+      const colors = S.type === "vote";
       const locked = sent || picked !== null;
       const fill = h("i"), end = S.endAt;
       const pad = h("canvas", { class: "pad" }), padwrap = h("div", { class: "padwrap" }, pad);
       const mk = (label, on, fn) => h("button", { class: "tool" + (on ? " on" : ""), onclick: fn }, label);
       show(h("div", { class: "player fixed" }, top, h("div", { class: "pq serif" }, S.q),
         h("div", { class: "muted", style: "text-align:center;font-size:.9rem" }, S.hint || ""), h("div", { class: "bar" }, fill), padwrap,
+        !locked && colors ? h("div", { class: "swatches" }, DRAW_COLORS.map((c, i) => h("button", { class: "sw" + (tool === 0 && color === i ? " on" : ""), style: "background:" + c, "aria-label": "Färg " + (i + 1), onclick: () => { tool = 0; color = i; render(); } }))) : null,
         locked ? h("div", { class: "muted", style: "text-align:center;padding:12px" }, "Inskickad! Vänta på resultatet…")
-          : h("div", { class: "tools" }, mk("Penna", tool === 0, () => { tool = 0; render(); }), mk("Sudd", tool === 1, () => { tool = 1; render(); }),
+          : h("div", { class: "tools" }, colors ? null : mk("Penna", tool === 0, () => { tool = 0; render(); }), mk("Sudd", tool === 1, () => { tool = 1; render(); }),
               mk("Ångra", false, () => { strokes.pop(); render(); }), mk("Rensa", false, () => { strokes = []; render(); }),
               h("button", { class: "tool", style: "background:var(--gold);color:#2a1d00", onclick: () => { sendDrawing(); render(); } }, "Klar")),
         note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
@@ -682,8 +873,8 @@ function runPlayer(code) {
       if (!locked) {
         let cur = null;
         const pos = (e) => { const r = pad.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.width * 1000)]; };
-        pad.onpointerdown = (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pos(e); cur = { e: tool, p: [x, y] }; strokes.push(cur); paintStroke(ctx, cur, k, PEN, ERASER); };
-        pad.onpointermove = (e) => { if (!cur) return; const [x, y] = pos(e), p = cur.p, n = p.length; if (Math.abs(x - p[n - 2]) + Math.abs(y - p[n - 1]) < 6) return; paintStroke(ctx, { e: cur.e, p: [p[n - 2], p[n - 1], x, y] }, k, PEN, ERASER); p.push(x, y); };
+        pad.onpointerdown = (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pos(e); cur = { e: tool, c: colors ? color : 0, p: [x, y] }; strokes.push(cur); paintStroke(ctx, cur, k, PEN, ERASER); };
+        pad.onpointermove = (e) => { if (!cur) return; const [x, y] = pos(e), p = cur.p, n = p.length; if (Math.abs(x - p[n - 2]) + Math.abs(y - p[n - 1]) < 6) return; paintStroke(ctx, { e: cur.e, c: cur.c, p: [p[n - 2], p[n - 1], x, y] }, k, PEN, ERASER); p.push(x, y); };
         pad.onpointerup = pad.onpointercancel = () => { cur = null; };
       }
       const upd = () => { const left = end - Date.now(); fill.style.width = Math.max(0, Math.min(100, left / S.time * 100)) + "%"; if (left <= 0 && !sent) { sendDrawing(); render(); } };
@@ -701,6 +892,10 @@ function runPlayer(code) {
     }
     if (S.phase === "reveal" || S.phase === "scores") {
       const r = S.result || {};
+      if (r.vote) return wrap(mid(
+        r.missed ? h("div", { class: "big res-bad" }, "Ingen teckning") : h("div", { class: "big" }, "Din teckning kom på plats " + r.place + " av " + r.of),
+        r.missed ? null : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
+        h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players + " totalt")));
       if (r.draw) return wrap(mid(
         r.missed ? h("div", { class: "big res-bad" }, "Ingen teckning") : h("div", { class: "big" }, "Din snögubbe: " + r.score + " / 100"),
         r.missed ? null : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
@@ -715,9 +910,47 @@ function runPlayer(code) {
   if (name) start(); else askName();
 }
 
+/* ============================ Testbottar ============================ */
+// Öppnas med ?spela=KOD&bots=14. Bottarna går med, svarar, ritar och röstar slumpmässigt.
+function runBots(code, n) {
+  const status = h("div", { class: "muted" }, "Ansluter…"); let up = 0;
+  show(h("div", { class: "center" }, h("h1", { style: "margin:0;color:var(--gold)" }, "Testbottar"), h("div", { class: "big" }, n + " bottar · kod " + code), status,
+    h("span", { class: "muted" }, "Låt det här fönstret vara synligt. Bottarna svarar, ritar och röstar slumpmässigt.")));
+  const ring = (cx, cy, r, c) => { const p = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283; p.push(Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))); } return { e: 0, c, p }; };
+  const doodle = (colors) => {
+    const b = 180 + Math.random() * 120, m = b * (0.4 + Math.random() * 0.5), t = b * (0.2 + Math.random() * 0.4), x = 400 + Math.random() * 200;
+    const out = [ring(x, 1050, b, 0), ring(x + (Math.random() - .5) * 80, 1050 - b - m, m, 0), ring(x + (Math.random() - .5) * 80, 1050 - b - 2 * m - t, t, 0)];
+    if (colors) for (let i = 0; i < 6; i++) out.push(ring(150 + Math.random() * 700, 150 + Math.random() * 1000, 30 + Math.random() * 120, 1 + Math.floor(Math.random() * 8)));
+    return out;
+  };
+  for (let i = 0; i < n; i++) {
+    const pid = "bot" + i + "_" + Math.random().toString(36).slice(2, 8), name = "Bot " + (i + 1), planned = {}, sent = {};
+    const later = (key, min, max, fn) => { if (planned[key]) return; planned[key] = 1; setTimeout(() => { if (!sent[key]) { sent[key] = 1; fn(); } }, min + Math.random() * Math.max(0, max - min)); };
+    let first = true;
+    const net = playerTransport(code, {
+      onOpen() { if (first) { first = false; up++; status.textContent = up + " av " + n + " anslutna"; } net.send({ t: "join", pid, name }); },
+      onClose() {}, onError() {},
+      onMsg(m) {
+        if (!m) return;
+        if (m.t === "who") return net.send({ t: "join", pid, name });
+        if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", qi: m.qi, strokes: doodle(true) }); } return; }
+        if (m.t !== "state" || !m.per) return;
+        const me = m.per[pid]; if (!me) return net.send({ t: "join", pid, name });
+        if (m.phase === "answering" && me.answered === null) {
+          if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", qi: m.qi, choice: Math.floor(Math.random() * 4) }));
+          else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", qi: m.qi, strokes: doodle(m.type === "vote") }));
+        }
+        if (m.phase === "voting" && m.artist !== pid && me.answered === null) later("v" + m.qi + "_" + m.vi, 500, 4000, () => net.send({ t: "vote", qi: m.qi, vi: m.vi, v: 1 + Math.floor(Math.random() * 6) }));
+      },
+    });
+  }
+}
+
 /* ============================ Start ============================ */
 const joinCode = (params.get("spela") || "").trim().toUpperCase();
+const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
 if (params.has("host")) runHost();
+else if (/^[A-Z]{4}$/.test(joinCode) && botCount) runBots(joinCode, botCount);
 else if (/^[A-Z]{4}$/.test(joinCode)) runPlayer(joinCode);
 else runLanding();
 </script>
