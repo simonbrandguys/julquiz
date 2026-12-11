@@ -148,14 +148,16 @@
    ===================================================================== */
 // Poäng på vanliga frågor: rätt svar ger base, plus upp till speed extra för snabbhet (jämnt avtagande över svarstiden).
 // Rittävlingarna ger som mest 1000 poäng: snögubben efter precision (betyg x 10), röstningen efter placering (1000 ner till 100).
-const SCORE = { base: 700, speed: 300 };
+// Flera rätt i rad ger bonus: streak poäng för andra rätta svaret i rad, dubbelt för tredje, och så vidare.
+// Fel eller uteblivet svar nollställer raden. Rittävlingarna påverkar inte raden.
+const SCORE = { base: 700, speed: 300, streak: 50 };
 const QUIZ = {
   title: "Julmästaren",
   questions: [
     { q: "Vad sägs härnäst?", time: 20,
       a: ["En sån färg skulle man ha", "En sån skulle man aldrig ha råd med", "Den där var ju inte snygg", "Vad kostar en sån där?"], correct: 0,
       media: { type: "video", file: "reel.mp4", start: 0, stopAt: 3, revealEnd: 6 } },
-    { q: "Vad svarar kompisen?", time: 20, double: true,
+    { q: "Vad svarar kompisen?", time: 20,
       a: ["Nån färs skulle man ha ja...", "Ja, den var riktigt fin", "Nån dvärg skulle man ha ja...", "Nån färja skulle man ha ja..."], correct: 2,
       media: { type: "video", file: "reel.mp4", start: 3, stopAt: 6 } },
     { q: "Vad har INTE varit årets julklapp?", time: 20,
@@ -529,7 +531,7 @@ function runHost() {
       if (G.phase === "answering") o.answered = an ? (kind === "quiz" ? an.choice : true) : null;
       if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
       if (q && shown) {
-        if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, pts: an.pts } : { correct: false, pts: 0, missed: true };
+        if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
         else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
         else o.result = an && an.place ? { vote: true, place: an.place, of: an.of, pts: an.pts } : { vote: true, missed: true, pts: 0 };
       }
@@ -580,7 +582,10 @@ function runHost() {
     }
     for (const p of Object.values(G.players)) {
       const an = p.answers[G.qi];
-      if (an && an.choice === q.correct) { an.pts = Math.round(SCORE.base + SCORE.speed * (1 - Math.min(an.ms, T) / T)) * (q.double ? 2 : 1); p.score += an.pts; }
+      if (an && an.choice === q.correct) {
+        p.streak = (p.streak || 0) + 1; an.streak = p.streak; an.bonus = SCORE.streak * (p.streak - 1);
+        an.pts = Math.round(SCORE.base + SCORE.speed * (1 - Math.min(an.ms, T) / T)) * (q.double ? 2 : 1) + an.bonus; p.score += an.pts;
+      } else p.streak = 0;
     }
     setPhase("reveal");
   }
@@ -936,6 +941,7 @@ function runPlayer(code) {
       return wrap(mid(
         h("div", { class: "big " + (r.correct ? "res-ok" : "res-bad") }, r.correct ? "Rätt!" : r.missed ? "Inget svar" : "Fel"),
         r.correct ? h("div", { class: "big" }, "+" + r.pts + " p") : h("div", {}, "Rätt svar: ", h("b", {}, S.correctText)),
+        r.correct && r.bonus ? h("div", { style: "color:var(--gold);font-weight:700" }, "🔥 " + r.streak + " rätt i rad: +" + r.bonus + " i bonus") : null,
         h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players)));
     }
     if (S.phase === "final") return wrap(mid(h("span", { class: "muted" }, "Slutresultat"), h("div", { class: "big", style: "font-size:3rem;color:var(--gold)" }, "Plats " + S.rank), h("div", { class: "big" }, S.score + " poäng")));
