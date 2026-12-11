@@ -98,7 +98,7 @@
 <body>
 <div id="app"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1/qrcode.js"></script>
 <script>
 /* =====================================================================
@@ -255,6 +255,37 @@ function analyzeSnowman(strokes) {
 }
 
 /* ============================ Nätverk ============================ */
+// Meddelandena går via publika MQTT-servrar (WebSocket), så att mobilerna når värden oavsett nätverk.
+// Båda servrarna används samtidigt som reserv för varandra; dubbletter filtreras bort.
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+function relay(code, cb) {
+  const clients = [], seen = new Set(), dec = new TextDecoder(); let up = 0;
+  const base = "julquiz2026/" + code.toLowerCase();
+  function start(subTopic, onPayload) {
+    if (typeof mqtt === "undefined") { setTimeout(() => cb.onError("Kunde inte ladda nätverksbiblioteket. Kontrollera internet."), 0); return; }
+    for (const url of BROKERS) {
+      const c = mqtt.connect(url, { clientId: "jq_" + Math.random().toString(36).slice(2, 12), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 20 });
+      c._up = false;
+      c.on("connect", () => { c.subscribe(subTopic, { qos: 1 }, (err) => { if (err) return; if (!c._up) { c._up = true; up++; } cb.onOpen(); }); });
+      c.on("close", () => { if (c._up) { c._up = false; up--; if (up === 0) cb.onDown(); } });
+      c.on("message", (topic, payload) => {
+        let d; try { d = JSON.parse(dec.decode(payload)); } catch (e) { return; }
+        if (!d || typeof d.mid !== "string" || seen.has(d.mid)) return;
+        seen.add(d.mid); if (seen.size > 5000) seen.clear();
+        onPayload(d);
+      });
+      c.on("error", () => {});
+      clients.push(c);
+    }
+    setTimeout(() => { if (up === 0) cb.onError("Ingen kontakt med servern. Kontrollera internet."); }, 9000);
+  }
+  function publish(topic, d) {
+    d.mid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const s = JSON.stringify(d);
+    for (const c of clients) if (c.connected) c.publish(topic, s, { qos: 1 });
+  }
+  return { base, start, publish };
+}
 function hostTransport(code, cb) {
   if (LOCAL) {
     const bc = new BroadcastChannel(peerId(code));
@@ -262,24 +293,14 @@ function hostTransport(code, cb) {
     setTimeout(cb.onOpen, 0);
     return { send(id, msg) { bc.postMessage({ to: id, msg }); } };
   }
-  if (typeof Peer === "undefined") { setTimeout(() => cb.onError("Kunde inte ladda nätverksbiblioteket. Kontrollera internet."), 0); return { send() {} }; }
-  const conns = new Map(); let peer, tries = 0;
-  function start() {
-    peer = new Peer(peerId(code));
-    peer.on("open", cb.onOpen);
-    peer.on("connection", (c) => {
-      c.on("open", () => conns.set(c.peer, c));
-      c.on("data", (m) => cb.onMsg(c.peer, m));
-      c.on("close", () => { conns.delete(c.peer); cb.onClose(c.peer); });
-    });
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
-    peer.on("error", (e) => {
-      if (e.type === "unavailable-id" && tries++ < 6) { try { peer.destroy(); } catch (x) {} setTimeout(start, 1500); }
-      else cb.onError("Nätverksfel: " + e.type);
-    });
-  }
-  start();
-  return { send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(msg); } };
+  const lastSeen = {};
+  const r = relay(code, { onOpen: cb.onOpen, onDown() { cb.onError("Tappade kontakten med servern. Ansluter igen…"); }, onError: cb.onError });
+  r.start(r.base + "/up", (d) => { if (typeof d.from !== "string" || d.from.length > 30) return; lastSeen[d.from] = Date.now(); cb.onMsg(d.from, d.msg); });
+  setInterval(() => {      // spelare som varit tysta i 12 s räknas som frånkopplade
+    const now = Date.now();
+    for (const id of Object.keys(lastSeen)) if (now - lastSeen[id] > 12000) { delete lastSeen[id]; cb.onClose(id); }
+  }, 3000);
+  return { send(id, msg) { r.publish(r.base + "/down/" + id, { msg }); } };
 }
 function playerTransport(code, cb) {
   if (LOCAL) {
@@ -289,24 +310,12 @@ function playerTransport(code, cb) {
     setTimeout(cb.onOpen, 0);
     return { send(msg) { bc.postMessage({ to: "host", from: id, msg }); } };
   }
-  if (typeof Peer === "undefined") { setTimeout(() => cb.onError("Kunde inte ladda nätverksbiblioteket."), 0); return { send() {} }; }
-  let conn = null, timer = null;
-  const peer = new Peer();
-  function retry(ms) { clearTimeout(timer); timer = setTimeout(connect, ms); }
-  function connect() {
-    if (peer.destroyed) return;
-    if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} return retry(2000); }
-    const c = peer.connect(peerId(code), { reliable: true });
-    conn = c;
-    const giveUp = setTimeout(() => { if (!c.open) { cb.onError("Hittar inte värden. Försöker igen…"); try { c.close(); } catch (e) {} retry(500); } }, 8000);
-    c.on("open", () => { clearTimeout(giveUp); cb.onOpen(); });
-    c.on("data", cb.onMsg);
-    c.on("close", () => { clearTimeout(giveUp); if (conn === c) { cb.onClose(); retry(1500); } });
-  }
-  peer.on("open", connect);
-  peer.on("disconnected", () => retry(1500));
-  peer.on("error", (e) => { cb.onError(e.type === "peer-unavailable" ? "Hittar inte spelet med den koden. Försöker igen…" : "Nätverksfel: " + e.type); retry(3000); });
-  return { send(msg) { if (conn && conn.open) conn.send(msg); } };
+  const id = "c" + Math.random().toString(36).slice(2, 12);
+  const r = relay(code, { onOpen: cb.onOpen, onDown: cb.onClose, onError: cb.onError });
+  r.start(r.base + "/down/" + id, (d) => cb.onMsg(d.msg));
+  const send = (msg) => r.publish(r.base + "/up", { from: id, msg });
+  setInterval(() => send({ t: "hb" }), 4000);   // livstecken till värden
+  return { send };
 }
 
 /* ============================ Startsida ============================ */
@@ -351,6 +360,7 @@ function runHost() {
     onClose(cid) { const pid = pidOf[cid]; delete pidOf[cid]; if (pid && connOf[pid] === cid) delete connOf[pid]; refreshPlayers(); },
     onMsg(cid, m) {
       if (!m || typeof m !== "object") return;
+      if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
       if (m.t === "join" && typeof m.pid === "string" && m.pid.length < 40) {
         const name = String(m.name || "").trim().slice(0, 16) || "Namnlös";
         if (!G.players[m.pid]) G.players[m.pid] = { name, score: 0, answers: {} };
@@ -619,10 +629,14 @@ function runPlayer(code) {
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
     render();
     net = playerTransport(code, {
-      onOpen() { connected = true; note = ""; net.send({ t: "join", pid, name }); render(); },
+      onOpen() {
+        connected = true; note = ""; net.send({ t: "join", pid, name }); if (!S) render();
+        setTimeout(() => { if (!S) { note = "Får inget svar från värden. Kontrollera spelkoden och att värdsidan är öppen."; render(); } }, 7000);
+      },
       onClose() { connected = false; note = "Tappade kontakten. Ansluter igen…"; render(); },
       onError(msg) { note = msg; render(); },
       onMsg(m) {
+        if (m && m.t === "who") { net.send({ t: "join", pid, name }); return; }
         if (m && m.t === "collect") { if (m.qi === drawQi && !sent) { sendDrawing(); render(); } return; }
         if (!m || m.t !== "state") return;
         if (m.type === "draw" && m.phase === "answering" && drawQi !== m.qi) { drawQi = m.qi; strokes = []; sent = false; tool = 0; }
