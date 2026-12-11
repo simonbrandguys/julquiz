@@ -4,45 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Julmästaren</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #10261d; --bg2: #173528; --ink: #f6efe0; --dim: #b9c7b9; --gold: #e9b949;
-    --a0: #c62839; --a1: #1f6fd1; --a2: #d99a06; --a3: #2c8a3d; --ok: #3ecf6a; --bad: #ff6b6b;
+    --bg: #fbfaf6; --bg2: #ffffff; --tint: #edf3ee; --line: #e6e0d4; --ink: #1d3b2c; --dim: #5d6f64; --gold: #c8102e; --pine: #1f6b45; --brass: #c9a24a;
+    --a0: #c62839; --a1: #1f6fd1; --a2: #d99a06; --a3: #2c8a3d; --ok: #1f9d55; --bad: #c8102e;
+    --stripe: repeating-linear-gradient(135deg, #c8102e 0 14px, #fff 14px 28px);
   }
   * { box-sizing: border-box; }
   html, body, #app { margin: 0; height: 100%; }
-  body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  body { background: var(--bg) radial-gradient(#e7ede8 1.5px, transparent 1.7px) 0 0 / 30px 30px; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
     touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
   input { -webkit-user-select: text; user-select: text; }
   h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.01em; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 12px; }
-  .btn { background: var(--gold); color: #2a1d00; font-weight: 700; padding: 14px 22px; font-size: 1.05rem; }
-  .btn.ghost { background: transparent; color: var(--dim); border: 1px solid #3a5a4a; font-weight: 500; }
+  .btn { background: var(--gold); color: #fff; box-shadow: 0 3px 0 #8f0b20; font-weight: 700; padding: 14px 22px; font-size: 1.05rem; }
+  .btn.ghost { color: var(--dim); border: 1px solid #cfd8d0; font-weight: 500; box-shadow: none; background: #fff; }
   .btn:disabled { opacity: .5; cursor: default; }
-  input[type=text] { font: inherit; padding: 14px 16px; border-radius: 12px; border: 2px solid #3a5a4a; background: #0b1c15;
+  input[type=text] { font: inherit; padding: 14px 16px; border-radius: 12px; border: 2px solid #cfd8d0; background: #fff;
     color: var(--ink); width: 100%; font-size: 1.2rem; }
   .center { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; padding: 24px; text-align: center; }
-  .card { background: var(--bg2); border-radius: 18px; padding: 22px; width: min(440px, 100%); display: grid; gap: 14px; }
+  .card { background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(29,59,44,.08); border-radius: 18px; padding: 22px; width: min(440px, 100%); display: grid; gap: 14px; }
   .muted { color: var(--dim); }
-  .warn { color: #ffd27a; font-size: .95rem; }
+  .warn { color: #a05a00; font-size: .95rem; }
 
   /* Värd */
-  .host { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
-  .host header, .host footer { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #0b1c15; }
-  .host header .brand { font-family: Georgia, serif; font-weight: 700; font-size: 1.3rem; color: var(--gold); }
+  .host { height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding-top: 8px; position: relative; overflow: hidden; }
+  .host header, .host footer { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #fff; position: relative; z-index: 2; }
+  .host header { border-bottom: 1px solid var(--line); }
+  .host footer { border-top: 1px solid var(--line); }
+  .host header .brand { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; font-size: 1.7rem; color: var(--gold); line-height: 1; }
   .host header .sp, .host footer .sp { flex: 1; }
   .host header .join { color: var(--dim); font-size: 1rem; }
   .host header .join b { color: var(--ink); letter-spacing: .12em; }
-  #stage { overflow: auto; padding: 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 0; }
+  #stage { position: relative; z-index: 1; overflow: auto; padding: 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 0; }
   .qnum { color: var(--gold); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .95rem; }
   .qtext { font-size: clamp(1.8rem, 3.6vw, 3.2rem); text-align: center; margin: 0; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
   .media.small video, .media.small img { max-height: 26vh; }
   .media.mid img { max-height: 40vh; }
-  .media .ph { border: 2px dashed #3a5a4a; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
+  .media .ph { border: 2px dashed #c5d0c8; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
   .media .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
   .ans { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 14px; font-size: clamp(1.1rem, 1.9vw, 1.7rem);
@@ -50,27 +56,27 @@
   .ans .shape { font-size: 1.3em; width: 1.4em; text-align: center; flex: none; }
   .ans .cnt { margin-left: auto; background: rgba(0,0,0,.28); border-radius: 999px; padding: 2px 12px; font-size: .8em; }
   .a0 { background: var(--a0); } .a1 { background: var(--a1); } .a2 { background: var(--a2); } .a3 { background: var(--a3); }
-  .ans.dimmed { opacity: .4; }
+  .ans.dimmed { opacity: .55; }
   .ans.right { outline: 5px solid var(--ok); outline-offset: 2px; }
   .timer { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
   .lobby { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: start; width: min(1100px, 100%); }
-  .qr { background: #fff; border-radius: 16px; padding: 10px; width: min(300px, 34vw); }
+  .qr { background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(29,59,44,.08); border-radius: 16px; padding: 10px; width: min(300px, 34vw); }
   .qr svg { display: block; width: 100%; height: auto; }
   .code { font-size: 3.2rem; font-weight: 800; letter-spacing: .2em; color: var(--gold); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { background: var(--bg2); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+  .chip { background: var(--tint); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
   .chip.off { opacity: .45; }
   .board { width: min(760px, 100%); display: grid; gap: 8px; }
-  .rowp { display: flex; align-items: center; gap: 14px; background: var(--bg2); border-radius: 12px; padding: 12px 18px; font-size: 1.4rem; }
+  .rowp { display: flex; align-items: center; gap: 14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; font-size: 1.4rem; }
   .rowp .pos { width: 2ch; color: var(--gold); font-weight: 800; }
   .rowp .pts { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .rowp.first { background: var(--gold); color: #2a1d00; font-size: 1.8rem; }
-  .rowp.first .pos { color: #2a1d00; }
+  .rowp.first { background: var(--gold); color: #fff; border-color: var(--gold); font-size: 1.8rem; }
+  .rowp.first .pos { color: #fff; }
   .medialist { font-size: .95rem; color: var(--dim); display: grid; gap: 4px; text-align: left; }
   .medialist .ok { color: var(--ok); }
 
   /* Spelare */
-  .player { min-height: 100%; display: flex; flex-direction: column; padding: 14px; gap: 12px; }
+  .player { min-height: 100%; display: flex; flex-direction: column; padding: 22px 14px 14px; gap: 12px; }
   .player .top { display: flex; justify-content: space-between; color: var(--dim); font-size: .95rem; }
   .player .pq { font-size: 1.25rem; text-align: center; margin: 4px 0; }
   .pgrid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 60vh; }
@@ -79,18 +85,18 @@
   .pbtn .shape { font-size: 2.2rem; }
   .pbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
   .pbtn.unpicked { opacity: .3; }
-  .bar { height: 8px; border-radius: 99px; background: #0b1c15; overflow: hidden; }
+  .bar { height: 8px; border-radius: 99px; background: #e3eae5; overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--gold); width: 100%; }
   .big { font-size: 2rem; font-weight: 800; }
   .res-ok { color: var(--ok); } .res-bad { color: var(--bad); }
   .dcard { display: grid; gap: 8px; justify-items: center; }
-  .dcanvas { height: 30vh; border-radius: 14px; display: block; }
+  .dcanvas { height: 30vh; border-radius: 14px; display: block; border: 1px solid #ddd5c4; box-shadow: 0 6px 22px rgba(29,59,44,.10); }
   .dcanvas.big { height: 50vh; }
   .dname { display: flex; gap: 18px; align-items: baseline; font-size: 1.5rem; font-weight: 700; }
   .dname .pts { color: var(--gold); }
   .gallery { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
   .dcanvas.mini { height: 22vh; }
-  .dcanvas.vote { height: 54vh; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  .dcanvas.vote { height: 54vh; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
   .votestage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   .splashes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .splat { position: absolute; transform: translate(-50%, -50%); }
@@ -112,14 +118,27 @@
   .vbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
   .vbtn.unpicked { opacity: .3; }
   .swatches { display: flex; gap: 6px; }
-  .sw { flex: 1; height: 38px; border-radius: 10px; border: 3px solid rgba(255,255,255,.28); }
-  .sw.on { border-color: #fff; box-shadow: 0 0 0 2px #000 inset; }
+  .sw { flex: 1; height: 38px; border-radius: 10px; border: 3px solid rgba(0,0,0,.14); }
+  .sw.on { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
   .player.fixed { height: 100dvh; min-height: 0; overflow: hidden; }
   .padwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  .pad { background: #f6efe0; border-radius: 14px; touch-action: none; }
+  .pad { background: #fffdf7; border: 2px solid #d8d0bf; border-radius: 14px; touch-action: none; }
   .tools { display: flex; gap: 8px; }
-  .tool { flex: 1; padding: 12px 4px; background: var(--bg2); font-weight: 600; font-size: .95rem; }
-  .tool.on { background: var(--ink); color: #10261d; }
+  .tool { flex: 1; padding: 12px 4px; background: var(--tint); font-weight: 600; font-size: .95rem; }
+  .tool.on { background: var(--ink); color: #fff; }
+  /* Julpynt: polkagrisrand överst, julkulor hos värden och stilla snöfall */
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 8px; background: var(--stripe); z-index: 5; }
+  #app { position: relative; z-index: 1; }
+  .festive { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .snow i { position: absolute; top: -6vh; color: #cfdde6; font-style: normal; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .snow i { animation: none; top: auto; } }
+  .orn { position: absolute; top: 62px; width: 2px; background: var(--brass); z-index: 0; }
+  .orn::before { content: ""; position: absolute; left: 50%; bottom: -3px; width: 10px; height: 7px; margin-left: -5px; background: var(--brass); border-radius: 2px; }
+  .orn::after { content: ""; position: absolute; left: 50%; bottom: -33px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.9) 0 11%, transparent 12%), var(--c); box-shadow: inset -4px -5px 0 rgba(0,0,0,.13); }
+  @media (max-width: 1000px) { .orn { display: none; } }
   @media (max-width: 800px) { .lobby { grid-template-columns: 1fr; justify-items: center; } }
 </style>
 </head>
@@ -308,7 +327,7 @@ function analyzeSnowman(strokes) {
 function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
   const src = strokeCanvas(strokes, W, PEN, ERASER);
   const c = h("canvas", { class: cls, width: W, height: src.height }), ctx = c.getContext("2d");
-  ctx.fillStyle = "#f6efe0"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
+  ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
   return c;
 }
 
@@ -429,7 +448,7 @@ function runLanding() {
   const code = h("input", { type: "text", placeholder: "Spelkod, t.ex. ABCD", maxlength: "4", autocapitalize: "characters", autocomplete: "off" });
   const go = () => { const c = code.value.trim().toUpperCase(); if (c.length === 4) location.href = withLocal(baseUrl() + "?spela=" + c); };
   show(h("div", { class: "center" },
-    h("h1", { style: "font-size:3rem;margin:0;color:var(--gold)" }, QUIZ.title),
+    h("h1", { class: "festive", style: "font-size:3.6rem;margin:0;color:var(--gold)" }, QUIZ.title),
     h("div", { class: "card" }, h("b", {}, "Gå med i spelet"), code, h("button", { class: "btn", onclick: go }, "Gå med")),
     h("div", { class: "card" }, h("b", {}, "Är du värd?"), h("span", { class: "muted" }, "Öppna den här sidan på datorn som visas på tv:n."),
       h("button", { class: "btn ghost", onclick: () => { location.href = withLocal(baseUrl() + "?host=1"); } }, "Starta som värd"))));
@@ -458,7 +477,10 @@ function runHost() {
   const prog = h("span", { class: "muted" });
   const status = h("span", { class: "muted" });
   const nextBtn = h("button", { class: "btn", onclick: () => next() }, "Nästa");
+  const orn = (side, x, len, c) => h("span", { class: "orn", style: side + ":" + x + "px;height:" + len + "px;--c:" + c });
   show(h("div", { class: "host" },
+    orn("left", 28, 30, "#c8102e"), orn("left", 78, 74, "#1f6b45"), orn("left", 128, 46, "#c9a24a"),
+    orn("right", 28, 46, "#1f6b45"), orn("right", 78, 74, "#c8102e"), orn("right", 128, 30, "#c9a24a"),
     h("header", {}, h("span", { class: "brand" }, QUIZ.title), prog, h("span", { class: "sp" }),
       h("span", { class: "join" }, baseUrl().replace(/^https?:\/\//, "") + " · kod ", h("b", {}, G.code))),
     stage,
@@ -716,7 +738,7 @@ function runHost() {
   function drawingCard(sub, big) {
     const W = big ? 600 : 300, src = strokeCanvas(sub.an.strokes, W, PEN, ERASER), k = W / 1000;
     const c = h("canvas", { class: "dcanvas" + (big ? " big" : ""), width: W, height: src.height }), ctx = c.getContext("2d");
-    ctx.fillStyle = "#f6efe0"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
+    ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
     const info = sub.an.info || {};
     ctx.strokeStyle = "#d1902a"; ctx.lineWidth = big ? 3 : 2; ctx.setLineDash([8, 6]);
     for (const b of info.balls || []) { ctx.beginPath(); ctx.arc(b.cx * k, b.cy * k, b.d / 2 * k, 0, 7); ctx.stroke(); }
@@ -827,7 +849,7 @@ function runPlayer(code) {
     const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", maxlength: "80", value: name, autocomplete: "off" });
     const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-name", name); start(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-    show(h("div", { class: "center" }, h("h1", { style: "margin:0;color:var(--gold);font-size:2.4rem" }, QUIZ.title),
+    show(h("div", { class: "center" }, h("h1", { class: "festive", style: "margin:0;color:var(--gold);font-size:3rem" }, QUIZ.title),
       h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, h("button", { class: "btn", onclick: go }, "Gå med")),
       h("span", { class: "muted" }, "Spelkod " + code)));
     inp.focus();
@@ -899,7 +921,7 @@ function runPlayer(code) {
         locked ? h("div", { class: "muted", style: "text-align:center;padding:12px" }, "Inskickad! Vänta på resultatet…")
           : h("div", { class: "tools" }, colors ? null : mk("Penna", tool === 0, () => { tool = 0; render(); }), mk("Sudd", tool === 1, () => { tool = 1; render(); }),
               mk("Ångra", false, () => { strokes.pop(); render(); }), mk("Rensa", false, () => { strokes = []; render(); }),
-              h("button", { class: "tool", style: "background:var(--gold);color:#2a1d00", onclick: () => { sendDrawing(); render(); } }, "Klar")),
+              h("button", { class: "tool", style: "background:var(--gold);color:#fff", onclick: () => { sendDrawing(); render(); } }, "Klar")),
         note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
       const w = Math.max(120, Math.floor(Math.min(padwrap.clientWidth, padwrap.clientHeight * 0.75)));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -991,6 +1013,16 @@ function runBots(code, n) {
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+(function snow() {
+  const layer = h("div", { class: "snow", "aria-hidden": "true" });
+  for (let i = 0; i < 16; i++) {
+    const f = h("i", {}, "\u2744\uFE0E"), d = 14 + Math.random() * 16;
+    f.style.left = (Math.random() * 100) + "%"; f.style.fontSize = (10 + Math.random() * 18) + "px";
+    f.style.animationDuration = d + "s"; f.style.animationDelay = (-Math.random() * d) + "s";
+    layer.append(f);
+  }
+  document.body.prepend(layer);
+})();
 const joinCode = (params.get("spela") || "").trim().toUpperCase();
 const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
 if (params.has("host")) runHost();
