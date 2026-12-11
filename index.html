@@ -336,6 +336,7 @@ function runHost() {
   if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0 };
   if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
   const save = () => store.set("julquiz-host", G);
+  save();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
   const connOf = {}, pidOf = {};            // pid -> anslutning, anslutning -> pid
   const mediaFiles = {}, mediaNodes = {};   // filnamn -> objectURL, frågeindex -> element
   let endTimer = null, tickTimer = null, netStatus = "Ansluter…";
