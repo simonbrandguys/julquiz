@@ -643,6 +643,7 @@ function runPlayer(code) {
         if (m.type === "draw" && m.phase === "answering" && drawQi !== m.qi) { drawQi = m.qi; strokes = []; sent = false; tool = 0; }
         if (!S || S.qi !== m.qi || S.phase !== m.phase) picked = (m.answered !== null && m.answered !== undefined) ? m.answered : null;
         if (m.answered !== null && m.answered !== undefined) picked = m.answered;
+        m.endAt = Date.now() + (m.remaining || 0);   // fast sluttid, så att tidsraden inte börjar om när sidan ritas om
         S = m; render();
       },
     });
@@ -661,7 +662,7 @@ function runPlayer(code) {
     if (S.phase === "intro") return wrap(mid(h("span", { class: "muted" }, "Fråga " + (S.qi + 1) + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
     if (S.phase === "answering" && S.type === "draw") {
       const locked = sent || picked !== null;
-      const fill = h("i"), end = Date.now() + (S.remaining || 0);
+      const fill = h("i"), end = S.endAt;
       const pad = h("canvas", { class: "pad" }), padwrap = h("div", { class: "padwrap" }, pad);
       const mk = (label, on, fn) => h("button", { class: "tool" + (on ? " on" : ""), onclick: fn }, label);
       show(h("div", { class: "player fixed" }, top, h("div", { class: "pq serif" }, S.q),
@@ -690,7 +691,7 @@ function runPlayer(code) {
       return;
     }
     if (S.phase === "answering") {
-      const fill = h("i"), end = Date.now() + (S.remaining || 0);
+      const fill = h("i"), end = S.endAt;
       const upd = () => { fill.style.width = Math.max(0, Math.min(100, (end - Date.now()) / S.time * 100)) + "%"; };
       upd(); barTimer = setInterval(upd, 100);
       return wrap(h("div", { class: "pq serif" }, S.q), h("div", { class: "bar" }, fill),
