@@ -457,8 +457,44 @@ function runLanding() {
   code.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
 }
 
+/* ============================ Krypterade mediafiler ============================ */
+// Klipp och bilder ligger krypterade i mappen media/ (skapas med tools/kryptera.mjs).
+// Värdens lösenord blir nyckeln; utan det går filerna inte att öppna.
+const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function deriveKey(password, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, 256));
+}
+async function unseal(rawKey, data) {
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, key, data.slice(12)));
+}
+async function openVault(man, rawKey) { return JSON.parse(new TextDecoder().decode(await unseal(rawKey, unb64(man.index)))); }   // kastar fel vid fel lösenord
+async function startHost() {
+  let man = null;
+  if (!LOCAL || params.has("valv")) { try { const r = await fetch("media/manifest.json", { cache: "no-store" }); if (r.ok) man = await r.json(); } catch (e) {} }
+  if (!man || !man.index || !window.crypto || !crypto.subtle) return runHost(null);
+  const saved = store.get("julquiz-key");
+  if (saved) { try { const key = unb64(saved); return runHost({ key, index: await openVault(man, key) }); } catch (e) { store.del("julquiz-key"); } }
+  const inp = h("input", { type: "password", placeholder: "Värdens lösenord", autocomplete: "off", style: "width:100%;font:inherit;font-size:1.2rem;padding:14px 16px;border-radius:12px;border:2px solid #cfd8d0" });
+  const msg = h("div", { class: "warn" }, ""), btn = h("button", { class: "btn" }, "Öppna spelet");
+  const go = async () => {
+    if (!inp.value) return; btn.disabled = true; msg.textContent = "Kontrollerar…";
+    try {
+      const key = await deriveKey(inp.value, unb64(man.salt), man.iter), index = await openVault(man, key);
+      store.set("julquiz-key", btoa(String.fromCharCode(...key)));
+      runHost({ key, index });
+    } catch (e) { btn.disabled = false; msg.textContent = "Fel lösenord. Försök igen."; }
+  };
+  btn.addEventListener("click", go); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  show(h("div", { class: "center" }, h("h1", { class: "festive", style: "font-size:3.6rem;margin:0;color:var(--gold)" }, QUIZ.title),
+    h("div", { class: "card" }, h("b", {}, "Värdens lösenord"), h("span", { class: "muted" }, "Låser upp klipp och bilder. Du behöver bara skriva det en gång på den här datorn."), inp, btn, msg),
+    h("button", { class: "btn ghost", onclick: () => runHost(null) }, "Öppna utan klipp och bilder")));
+  inp.focus();
+}
+
 /* ============================ Värd ============================ */
-function runHost() {
+function runHost(vault) {
   let G = store.get("julquiz-host");
   if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0 };
   if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
@@ -778,7 +814,7 @@ function runHost() {
           h("details", { class: "hostbox", open: boxOpen, ontoggle: (e) => { boxOpen = e.target.open; } },
             h("summary", {}, "Värdens inställningar · " + files.filter((f) => mediaFiles[f.toLowerCase()]).length + " av " + files.length + " mediafiler inlästa"),
           h("div", { class: "card", style: "width:100%" },
-            h("b", {}, "Klipp och bilder"), h("span", { class: "muted" }, "Välj alla mediafiler på en gång. De stannar på den här datorn."),
+            h("b", {}, "Klipp och bilder"), h("span", { class: "muted" }, vault ? "Filerna läses in automatiskt. Här kan du byta ut en fil från den här datorn." : "Välj alla mediafiler på en gång. De stannar på den här datorn."),
             h("input", { type: "file", multiple: true, accept: "video/*,audio/*,image/*", onchange: onPickFiles }),
             h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
           h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
@@ -839,6 +875,17 @@ function runHost() {
     status.textContent = s;
   }
   render();
+  if (vault) (async () => {      // hämta och lås upp mediafilerna en i taget i bakgrunden
+    for (const [name, info] of Object.entries(vault.index)) {
+      try {
+        const r = await fetch("media/" + info.f); if (!r.ok) throw new Error("saknas");
+        const plain = await unseal(vault.key, new Uint8Array(await r.arrayBuffer()));
+        if (!mediaFiles[name]) mediaFiles[name] = URL.createObjectURL(new Blob([plain], { type: info.mime }));
+      } catch (e) { netStatus = "Kunde inte läsa in en mediafil"; }
+      for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
+      if (G.phase === "lobby" || G.phase === "intro") render();
+    }
+  })();
 }
 
 /* ============================ Spelare ============================ */
@@ -1029,7 +1076,7 @@ document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: fals
 })();
 const joinCode = (params.get("spela") || "").trim().toUpperCase();
 const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
-if (params.has("host")) runHost();
+if (params.has("host")) startHost();
 else if (/^[A-Z]{4}$/.test(joinCode) && botCount) runBots(joinCode, botCount);
 else if (/^[A-Z]{4}$/.test(joinCode)) runPlayer(joinCode);
 else runLanding();
