@@ -276,6 +276,9 @@ const QUIZ = {
     { q: "Vad heter den här grabben?", time: 20,
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
       media: { type: "image", file: "grabben.jpg" } },
+    { q: "I vilket land äter många KFC på julafton?", time: 20,
+      a: ["USA", "Australien", "Thailand", "Japan"], correct: 3,
+      media: { type: "image", file: "kfc.jpg" } },
     { q: "Vad heter låten?", time: 30, art: "music",
       a: ["Let Them Know It's Christmas", "Is It Christmas For Real?", "Do They Know It's Christmas?", "Feed The World"], correct: 2,
       media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
@@ -1522,7 +1525,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-142848";
+const BUILD = "20261212-145707";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
