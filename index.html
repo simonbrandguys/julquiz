@@ -80,7 +80,7 @@
   .media audio { width: min(520px, 80%); }
   .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
   .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
-  .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+  .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; }
   .snowball { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; will-change: transform;
     background: radial-gradient(circle at 35% 30%, #fff 0 34%, #e6f1f7 62%, #bfd3df 100%); box-shadow: 0 0 0 2px #a9c0ce, 0 8px 16px rgba(40,70,90,.35); }
   .snowsplat { position: absolute; transform: translate(-50%, -50%); transition: opacity 1.4s, margin-top 1.4s; text-align: center; }
@@ -91,7 +91,9 @@
   .snowbtn { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 3px solid #c3d6e2; box-shadow: 0 8px 0 #c3d6e2, 0 14px 24px rgba(40,70,90,.18);
     display: grid; place-items: center; align-content: center; gap: 4px; font-weight: 800; color: #4d6c7e; font-size: .95rem; transition: transform .08s, box-shadow .08s; }
   .snowbtn:active, .snowbtn.thrown { transform: translateY(7px); box-shadow: 0 1px 0 #c3d6e2, 0 4px 10px rgba(40,70,90,.18); }
-  .snowbtn svg { width: 70px; height: 70px; }
+  .snowbtn svg { width: 84px; height: 84px; }
+  .snowbtn.small { width: 104px; height: 104px; flex: none; }
+  .snowbtn.small svg { width: 58px; height: 58px; }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -962,6 +964,7 @@ function runHost(vault) {
     at(t, () => { const rest = document.getElementById("finalrest"); if (rest) rest.classList.add("show"); G.finalDone = true; saveNow(); pushAll(); updateMusic(false); });
   }
   function setPhase(ph) { if (G.phase === "final" || ph === "final") { clearFinale(); G.finalDone = false; } G.phase = ph; saveNow(); stopVoteClips();
+    snowLayer.replaceChildren();
     if (["scores", "intro", "lobby", "final", "voteintro"].includes(ph)) for (const node of Object.values(mediaNodes)) { try { if (node.pause) node.pause(); } catch (e) {} }   // inga klipp som ljuder vidare
     render(); pushAll(); autoplay(); updateMusic(true); }
   let musicEl = null, musicName = null;
@@ -1224,27 +1227,27 @@ function runHost(vault) {
     bubbleRaf = requestAnimationFrame(stepBubbles);
   }
   /* ---- lobbyn: snöbollar från mobilerna ---- */
-  const snowLayer = h("div", { class: "snowfx" }), lastSnow = {};
-  function throwSnowball(pid) {
-    const now = Date.now(), box = stage.querySelector(".lobby2");
-    if (G.phase !== "lobby" || !box || now - (lastSnow[pid] || 0) < 300) return;
+  const snowLayer = h("div", { class: "snowfx" }), lastSnow = {}, SNOW_PHASES = ["lobby", "scores", "final"];
+  function throwSnowball(pid) {      // tillåtet i lobbyn, vid topplistan och under prisutdelningen
+    const now = Date.now(), box = stage;
+    if (!SNOW_PHASES.includes(G.phase) || now - (lastSnow[pid] || 0) < 300) return;
     lastSnow[pid] = now;
-    const W = box.clientWidth, H = box.clientHeight, o = box.getBoundingClientRect(), qr = box.querySelector(".qrbox").getBoundingClientRect();
+    const W = box.clientWidth, H = box.clientHeight, o = box.getBoundingClientRect(), qrEl = box.querySelector(".qrbox"), qr = qrEl ? qrEl.getBoundingClientRect() : null;
     let tx = 0, ty = 0;
     for (let k = 0; k < 40; k++) {          // träffpunkt var som helst utom över QR-koden
       tx = 70 + Math.random() * (W - 140); ty = 60 + Math.random() * (H - 150);
-      if (!(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
+      if (!qr || !(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
     }
     const sx = W * (0.1 + Math.random() * 0.8), sy = H + 70, mx = (sx + tx) / 2, my = Math.min(ty, H * 0.5) - 60 - Math.random() * 120;
     const ball = h("div", { class: "snowball" }); snowLayer.append(ball); SNOWFX.toss();
     const land = () => {
-      ball.remove(); if (G.phase !== "lobby") return;
+      ball.remove(); if (!SNOW_PHASES.includes(G.phase)) return;
       SNOWFX.hit();
       const sp = h("div", { class: "snowsplat pop" }, splatNode("#ffffff", 100 + Math.random() * 70), h("span", {}, G.players[pid] ? G.players[pid].name : ""));
       sp.style.left = tx + "px"; sp.style.top = ty + "px"; snowLayer.append(sp);
       setTimeout(() => sp.classList.add("melt"), 3200); setTimeout(() => sp.remove(), 4800);
       while (snowLayer.children.length > 40) snowLayer.firstChild.remove();
-      for (const b of Object.values(bubbles)) {      // namnbubblor i närheten får en knuff
+      if (G.phase === "lobby") for (const b of Object.values(bubbles)) {      // namnbubblor i närheten får en knuff
         if (b.x === null) continue; const dx = b.x + b.w / 2 - tx, dy = b.y + b.h / 2 - ty, d = Math.hypot(dx, dy) || 1;
         if (d < 260) { const k = 230 * (1 - d / 260); b.vx += dx / d * k; b.vy += dy / d * k; }
       }
@@ -1279,7 +1282,7 @@ function runHost(vault) {
     catch (e) { box.textContent = "QR-koden kunde inte skapas."; box.style.color = "#000"; }
     return box;
   }
-  function setStage(...nodes) { stage.replaceChildren(...nodes.flat().filter((x) => x !== null && x !== undefined && x !== false)); }
+  function setStage(...nodes) { stage.replaceChildren(...nodes.flat().filter((x) => x !== null && x !== undefined && x !== false), snowLayer); }
   function drawingCard(sub, big) {
     const W = big ? 600 : 300, src = strokeCanvas(sub.an.strokes, W, PEN, ERASER), k = W / 1000;
     const c = h("canvas", { class: "dcanvas" + (big ? " big" : ""), width: W, height: src.height }), ctx = c.getContext("2d");
@@ -1314,7 +1317,7 @@ function runHost(vault) {
       const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.lobby, SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
       syncBubbles();
       const count = Object.keys(G.players).length, addr = baseUrl().replace(/^https?:\/\//, "").replace(/\/$/, "");
-      setStage(h("div", { class: "lobby2" }, bubbleLayer, snowLayer,
+      setStage(h("div", { class: "lobby2" }, bubbleLayer,
         h("div", { class: "qrbox" },
           h("h1", { class: "festive", style: "margin:0;font-size:3rem;color:var(--gold)" }, "Skanna och gå med"),
           qrNode(),
@@ -1475,8 +1478,13 @@ function runPlayer(code) {
     picked = i; net.send({ t: "answer", pid, qi: S.qi, choice: i }); render();
   }
   let lastThrow = 0;
+  function snowButton(small) {     // snöbollsknappen: lobbyn, topplistan och prisutdelningen
+    const b = h("button", { class: "snowbtn" + (small ? " small" : ""), "aria-label": "Kasta snöboll" });
+    b.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="sb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e6f1f7"/><stop offset="1" stop-color="#b9cfdc"/></radialGradient></defs><circle cx="40" cy="42" r="30" fill="url(#sb)" stroke="#a9c0ce" stroke-width="2.5"/><path d="M22 34a20 20 0 0 1 14-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="52" r="3" fill="#c9dbe6"/><circle cx="34" cy="58" r="2.2" fill="#c9dbe6"/></svg>';
+    b.addEventListener("click", () => throwSnow(b)); return b;
+  }
   function throwSnow(btn) {       // snöboll på tv:n medan man väntar i lobbyn
-    const now = Date.now(); if (now - lastThrow < 400 || !S || S.phase !== "lobby") return; lastThrow = now;
+    const now = Date.now(); if (now - lastThrow < 400 || !S || !["lobby", "scores", "final"].includes(S.phase)) return; lastThrow = now;
     net.send({ t: "snow", pid });
     try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
     btn.classList.add("thrown"); setTimeout(() => btn.classList.remove("thrown"), 160);
@@ -1502,8 +1510,7 @@ function runPlayer(code) {
       inp.focus(); return;
     }
     if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("div", { class: "big", style: "color:var(--gold)" }, name), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart."),
-      (() => { const b = h("button", { class: "snowbtn", "aria-label": "Kasta snöboll" }); b.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="sb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e6f1f7"/><stop offset="1" stop-color="#b9cfdc"/></radialGradient></defs><circle cx="40" cy="42" r="30" fill="url(#sb)" stroke="#a9c0ce" stroke-width="2.5"/><path d="M22 34a20 20 0 0 1 14-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="52" r="3" fill="#c9dbe6"/><circle cx="34" cy="58" r="2.2" fill="#c9dbe6"/></svg>';
-        b.append(h("span", {}, "Kasta snöboll")); b.addEventListener("click", () => throwSnow(b)); return b; })(),
+      snowButton(false),
       h("button", { class: "btn ghost", onclick: () => { editing = true; render(); } }, "Byt namn")));
     if (S.phase === "intro" && S.type !== "break") return wrap(mid(h("span", { class: "muted" }, "Fråga " + S.no + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
     if (S.phase === "intro" && S.type === "break") return wrap(mid(h("span", { class: "muted" }, "Paus"), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, S.sub || "")));
@@ -1570,7 +1577,7 @@ function runPlayer(code) {
         h("span", { class: "pp" }, start + k + 1), h("span", { class: "pn" }, x[0]), h("span", { class: "ps" }, x[1] + " p"))));
     };
     if (S.phase === "scores") return wrap(mid(h("span", { class: "muted" }, "Topplistan"),
-      h("div", { class: "big" }, "Du ligger på plats " + S.rank + " av " + S.players), boardRows()));
+      h("div", { class: "big" }, "Du ligger på plats " + S.rank + " av " + S.players), boardRows(), snowButton(true)));
     if (S.phase === "reveal") {
       const r = S.result || {};
       if (r.vote) return wrap(mid(
@@ -1594,9 +1601,9 @@ function runPlayer(code) {
           i === S.correct ? h("span", { class: "tag" }, "Rätt svar") : (i === r.choice ? h("span", { class: "tag" }, "Ditt svar") : null)))) : null,
         h("span", { class: "muted", style: "text-align:center" }, "Plats " + S.rank + " av " + S.players));
     }
-    if (S.phase === "final" && !S.finalDone) return wrap(mid(h("div", { style: "font-size:4rem" }, "🥁"), h("div", { class: "big" }, "Prisutdelning!"), h("span", { class: "muted" }, "Titta på tv:n…")));
-    if (S.phase === "final" && S.rank === 1) return wrap(mid(h("div", { style: "font-size:5rem;line-height:1" }, "👑"), h("div", { class: "verdict", style: "color:var(--gold)" }, "Du är Julmästaren!"), h("div", { class: "big" }, S.score + " poäng"), boardRows()));
-    if (S.phase === "final") return wrap(mid(h("span", { class: "muted" }, "Slutresultat"), h("div", { class: "big", style: "font-size:3rem;color:var(--gold)" }, "Plats " + S.rank), h("div", { class: "big" }, S.score + " poäng"), boardRows()));
+    if (S.phase === "final" && !S.finalDone) return wrap(mid(h("div", { style: "font-size:4rem" }, "🥁"), h("div", { class: "big" }, "Prisutdelning!"), h("span", { class: "muted" }, "Titta på tv:n…"), snowButton(false)));
+    if (S.phase === "final" && S.rank === 1) return wrap(mid(h("div", { style: "font-size:5rem;line-height:1" }, "👑"), h("div", { class: "verdict", style: "color:var(--gold)" }, "Du är Julmästaren!"), h("div", { class: "big" }, S.score + " poäng"), boardRows(), snowButton(true)));
+    if (S.phase === "final") return wrap(mid(h("span", { class: "muted" }, "Slutresultat"), h("div", { class: "big", style: "font-size:3rem;color:var(--gold)" }, "Plats " + S.rank), h("div", { class: "big" }, S.score + " poäng"), boardRows(), snowButton(true)));
   }
   if (name) start(); else askName();
 }
@@ -1646,7 +1653,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-151633";
+const BUILD = "20261212-152113";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
