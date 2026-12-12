@@ -48,6 +48,8 @@
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
   .media.small video, .media.small img { max-height: 26vh; }
   .media.mid img { max-height: 40vh; }
+  .art svg { height: 44vh; max-width: 100%; }
+  .art.small svg { height: 24vh; }
   .media .ph { border: 2px dashed #c5d0c8; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
   .media .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
@@ -162,6 +164,7 @@
             revealEnd:        facit-klippet spelas från stopAt hit (utelämna = till slutet)
             revealFile:       för bilder: en annan bild som visas vid facit
             showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
+   art:     valfritt, för frågor utan media: en inbyggd illustration ("gift", "calendar", "snowman", "nativity")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
    type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
@@ -181,12 +184,12 @@ const QUIZ = {
     { q: "Vad svarar kompisen?", time: 20,
       a: ["Nån färs skulle man ha ja...", "Ja, den var riktigt fin", "Nån dvärg skulle man ha ja...", "Nån färja skulle man ha ja..."], correct: 2,
       media: { type: "video", file: "reel.mp4", start: 3, stopAt: 6 } },
-    { q: "Vad har INTE varit årets julklapp?", time: 20,
+    { q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
       a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1 },
     { q: "Vad heter den här grabben?", time: 20,
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
       media: { type: "image", file: "grabben.jpg" } },
-    { q: "Vad heter årets julkalender i SVT?", time: 20,
+    { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Den ofrivillige tomten", "Tidstjuven", "Lasertomten", "Snödrömmar"], correct: 0 },
     { q: "Vad säger pappa Tyko?", time: 20,
       a: ["Jag har närt en anarkist vid min barm!", "Jag har närt en vänsterpartist vid min barm!", "Jag har närt en kommunist vid min barm!", "Jag har närt en ateist vid min barm!"], correct: 2,
@@ -200,9 +203,9 @@ const QUIZ = {
     { q: "Ensam hemma: vad sägs härnäst?", time: 20,
       a: ["Merry Christmas, ya filthy animal", "Keep the change, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 1,
       media: { type: "video", file: "ensamhemma.mp4", start: 0, stopAt: 5 } },
-    { type: "draw", q: "Rita den mest proportionerliga snögubben", time: 30,
+    { type: "draw", q: "Rita den mest proportionerliga snögubben", time: 30, art: "snowman",
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
-    { type: "vote", q: "Rita Jesu födelse", time: 60,
+    { type: "vote", q: "Rita Jesu födelse", time: 60, art: "nativity",
       hint: "Du har en minut på dig. Välj färger och rita." },
   ],
 };
@@ -332,6 +335,70 @@ function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
   ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
   return c;
 }
+
+/* ============================ Inbyggda illustrationer ============================ */
+// Egna teckningar som pryder frågor utan klipp eller bild. Visas bara på värdskärmen.
+const spark = (x, y, r, c) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${c || "#e9b949"}"/>`;
+const ART = {
+  gift: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Julklapp">
+    <ellipse cx="180" cy="274" rx="126" ry="13" fill="#1d3b2c" opacity=".09"/>
+    <rect x="80" y="132" width="200" height="136" rx="10" fill="#c8102e"/>
+    <rect x="80" y="146" width="200" height="10" fill="#000" opacity=".13"/>
+    <rect x="162" y="132" width="36" height="136" fill="#e9b949"/>
+    <rect x="66" y="102" width="228" height="46" rx="10" fill="#e0263f"/>
+    <rect x="162" y="102" width="36" height="46" fill="#f2cd6b"/>
+    <path d="M180 102C150 48 92 54 106 92C113 110 152 106 180 102Z" fill="#e9b949"/>
+    <path d="M180 102C210 48 268 54 254 92C247 110 208 106 180 102Z" fill="#e9b949"/>
+    <path d="M180 102C160 72 122 72 126 90C129 100 158 102 180 102Z" fill="#fbfaf6"/>
+    <path d="M180 102C200 72 238 72 234 90C231 100 202 102 180 102Z" fill="#fbfaf6"/>
+    <circle cx="180" cy="100" r="13" fill="#d1a02f"/>
+    <g transform="rotate(10 252 196)"><rect x="226" y="178" width="52" height="36" rx="6" fill="#fffdf7" stroke="#d8d0bf" stroke-width="2"/>
+      <text x="252" y="205" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#1d3b2c">?</text></g>
+    ${spark(52, 86, 13)}${spark(312, 70, 16)}${spark(326, 190, 9, "#1f6b45")}${spark(36, 196, 9, "#c8102e")}${spark(120, 44, 8, "#1f6b45")}
+  </svg>`,
+  calendar: () => {
+    const nums = [7, 18, 3, 22, 11, 15, 20, 1, 13, 9, 24, 5, 2, 16, 21, 8, 12, 19, 14, 23, 6, 10, 17, 4];
+    let doors = "";
+    nums.forEach((n, i) => {
+      const x = 62 + (i % 6) * 40, y = 62 + Math.floor(i / 6) * 50, hot = n === 24;
+      doors += `<rect x="${x}" y="${y}" width="34" height="42" rx="5" fill="${hot ? "#e9b949" : "#fffdf7"}"/>` +
+        (hot ? spark(x + 17, y + 21, 12, "#fffdf7") : `<text x="${x + 17}" y="${y + 28}" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="${n % 3 === 0 ? "#c8102e" : "#1f6b45"}">${n}</text>`);
+    });
+    return `<svg viewBox="0 0 360 300" role="img" aria-label="Julkalender">
+    <ellipse cx="180" cy="280" rx="130" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <rect x="46" y="40" width="268" height="232" rx="16" fill="#1f6b45"/>
+    <path d="M46 62C46 44 52 40 62 40H298C308 40 314 44 314 62C300 52 290 66 274 56C258 46 246 64 228 56C210 48 200 64 180 56C160 48 150 64 132 56C114 48 102 66 86 56C70 46 60 52 46 62Z" fill="#fffdf7"/>
+    ${doors}${spark(30, 60, 10, "#c8102e")}${spark(334, 110, 12)}${spark(24, 210, 8)}
+  </svg>`; },
+  snowman: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Snögubbe">
+    <ellipse cx="180" cy="280" rx="120" ry="12" fill="#1d3b2c" opacity=".09"/>
+    <path d="M120 150L78 118M78 118L66 122M78 118L74 104" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M240 150L284 122M284 122L296 126M284 122L288 108" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="180" cy="216" r="63" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <circle cx="180" cy="136" r="42" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <circle cx="180" cy="78" r="26" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <path d="M152 96C168 108 192 108 208 96L210 108C192 120 168 120 150 108Z" fill="#c8102e"/>
+    <path d="M196 108L204 146L190 144L186 112Z" fill="#c8102e"/><path d="M188 138L203 140M187 130L201 132" stroke="#fffdf7" stroke-width="2"/>
+    <rect x="158" y="24" width="44" height="32" rx="4" fill="#1d3b2c"/><rect x="146" y="52" width="68" height="9" rx="4" fill="#1d3b2c"/><rect x="158" y="44" width="44" height="8" fill="#c8102e"/>
+    <circle cx="171" cy="72" r="3.2" fill="#1d3b2c"/><circle cx="189" cy="72" r="3.2" fill="#1d3b2c"/>
+    <path d="M180 79L204 84L180 88Z" fill="#e8791c"/>
+    <circle cx="180" cy="122" r="4" fill="#1d3b2c"/><circle cx="180" cy="140" r="4" fill="#1d3b2c"/><circle cx="180" cy="158" r="4" fill="#1d3b2c"/>
+    ${spark(60, 56, 11, "#c9d6dd")}${spark(306, 52, 13, "#c9d6dd")}${spark(318, 214, 9, "#c9d6dd")}${spark(44, 226, 9, "#c9d6dd")}
+  </svg>`,
+  nativity: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Stall med stjärna">
+    <ellipse cx="180" cy="278" rx="140" ry="12" fill="#1d3b2c" opacity=".09"/>
+    <path d="M180 52L138 250H222Z" fill="#e9b949" opacity=".16"/>
+    <rect x="96" y="150" width="168" height="120" fill="#f3e6cf"/>
+    <rect x="84" y="148" width="13" height="122" rx="3" fill="#7a4a21"/><rect x="263" y="148" width="13" height="122" rx="3" fill="#7a4a21"/>
+    <path d="M58 156L180 92L302 156L294 168L180 110L66 168Z" fill="#7a4a21"/>
+    <path d="M150 262L210 222M210 262L150 222" stroke="#7a4a21" stroke-width="7" stroke-linecap="round"/>
+    <path d="M138 214H222L212 244H148Z" fill="#9a6230"/>
+    <path d="M140 214C150 198 160 210 168 200C176 190 184 208 192 200C200 192 212 204 220 214Z" fill="#e9b949"/>
+    <circle cx="180" cy="196" r="20" fill="#e9b949" opacity=".28"/>
+    <ellipse cx="184" cy="208" rx="22" ry="10" fill="#fffdf7" stroke="#d8d0bf" stroke-width="2"/><circle cx="164" cy="204" r="9" fill="#e8b98f"/>
+    ${spark(180, 50, 30)}${spark(180, 50, 14, "#fffdf7")}${spark(70, 60, 8)}${spark(292, 44, 10)}${spark(322, 110, 7)}${spark(40, 118, 7)}${spark(246, 78, 5)}
+  </svg>`,
+};
 
 /* ============================ Ljud och färgskvättar (värden) ============================ */
 let AC = null;
@@ -747,6 +814,10 @@ function runHost(vault) {
     return h("div", { class: "media" + (small ? (node.tagName === "IMG" ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
   }
 
+  function artBlock(qi, small) {
+    const q = QUIZ.questions[qi]; if (!q.art || !ART[q.art]) return null;
+    const box = h("div", { class: "media art" + (small ? " small" : "") }); box.innerHTML = ART[q.art](); return box;
+  }
   /* ---- rendering ---- */
   function answersGrid(q, reveal) {
     const counts = [0, 0, 0, 0];
@@ -821,10 +892,10 @@ function runHost(vault) {
             h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar"))))));
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
-      setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || h("div", { class: "media" }));
+      setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false) || h("div", { class: "media" }));
     } else if (G.phase === "answering") {
       nextBtn.textContent = isDraw ? "Avsluta ritandet" : "Avsluta svarstiden";
-      setStage(head, mediaBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
+      setStage(head, mediaBlock(G.qi, true) || artBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
       tickTimer = setInterval(tick, 200);
     } else if (G.phase === "voteintro") {
       nextBtn.textContent = "Börja rösta";
@@ -847,7 +918,7 @@ function runHost(vault) {
         if (many && step === 0) nextBtn.textContent = "Visa den bästa";
         else if (many && step === 1) nextBtn.textContent = "Visa alla";
         setStage(head, drawReveal());
-      } else setStage(head, mediaBlock(G.qi, true), answersGrid(q, true));
+      } else setStage(head, mediaBlock(G.qi, true) || artBlock(G.qi, true), answersGrid(q, true));
     } else if (G.phase === "scores") {
       nextBtn.textContent = "Nästa fråga";
       setStage(h("h1", { class: "qtext" }, "Topplista"), board(5));
