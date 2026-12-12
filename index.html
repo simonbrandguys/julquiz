@@ -562,14 +562,15 @@ function beep(ac, type, f0, f1, t0, dur, vol, cutoff) {
   out.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
   return g;
 }
-const voteClips = [];            // röstljud som spelas just nu
-function stopVoteClips() { for (const a of voteClips.splice(0)) { try { a.pause(); } catch (e) {} } }
-function playVote(v, files) {
+const voteClips = {};            // röstljud som spelas just nu, ett per person
+function stopVoteClips() { for (const k of Object.keys(voteClips)) { try { voteClips[k].pause(); } catch (e) {} delete voteClips[k]; } }
+function playVote(v, files, who) {
   const url = files && files[SOUNDS.votes[v - 1]];
-  if (url) {                     // inspelat röstljud; högst två av samma ljud samtidigt
-    for (let i = voteClips.length - 1; i >= 0; i--) if (voteClips[i].ended || voteClips[i].paused) voteClips.splice(i, 1);
-    if (voteClips.filter((a) => a._v === v).length >= 2) return;
-    const a = new Audio(url); a._v = v; a.volume = VOLUME.votes; voteClips.push(a);
+  if (url) {                     // inspelat röstljud. Allas ljud får spelas samtidigt, men byter en person röst tystnar den personens förra ljud.
+    const key = who || "x" + Math.random();
+    if (voteClips[key]) { try { voteClips[key].pause(); } catch (e) {} }
+    const a = new Audio(url); a.volume = VOLUME.votes; voteClips[key] = a;
+    a.addEventListener("ended", () => { if (voteClips[key] === a) delete voteClips[key]; });
     if (window.__audioLog) window.__audioLog.push("röst " + v + ": " + SOUNDS.votes[v - 1]);
     const p = a.play(); if (p && p.catch) p.catch(() => {});
     return;
@@ -886,7 +887,7 @@ function runHost(vault) {
         const pid = pidOf[cid];
         if (pid && G.players[pid] && G.phase === "breakplay" && m.qi === G.qi && [1, 2, 3, 4, 5, 6].includes(m.v)) {   // paus: tyck till, inga poäng
           const bv = G.breakVotes[G.qi] || (G.breakVotes[G.qi] = {});
-          if (bv[pid] === undefined) { bv[pid] = m.v; save(); net.send(cid, buildState()); addSplash(m.v, true, true); tick(); }
+          if (bv[pid] === undefined) { bv[pid] = m.v; save(); net.send(cid, buildState()); addSplash(m.v, true, true, null, pid); tick(); }
           return;
         }
         if (!pid || !G.players[pid] || G.phase !== "voting" || m.qi !== G.qi || m.vi !== G.vi || ![1, 2, 3, 4, 5, 6].includes(m.v)) return;
@@ -895,7 +896,7 @@ function runHost(vault) {
         an.votes[pid] = m.v; save(); net.send(cid, buildState());           // senaste rösten gäller
         const old = voteSplats[pid], pos = old ? [old.style.left, old.style.top] : null;
         if (old) old.remove();
-        voteSplats[pid] = addSplash(m.v, true, false, pos); tick();
+        voteSplats[pid] = addSplash(m.v, true, false, pos, pid); tick();
       }
     },
   });
@@ -1080,14 +1081,14 @@ function runHost(vault) {
       .filter((x) => x.an && x.an.place).sort((a, b) => a.an.place - b.an.place || b.an.sum - a.an.sum);
   }
   let voteSplats = {};            // en färgskvätt per röstande; byter färg på samma plats när rösten ändras
-  function addSplash(v, live, wide, pos) {
+  function addSplash(v, live, wide, pos, who) {
     const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return null;
     const node = h("div", { class: "splat" + (live ? " pop" : "") }, splatNode(o.c, 110 + Math.random() * 90));
     const side = wide ? (Math.random() < 0.5 ? 3 + Math.random() * 15 : 82 + Math.random() * 15)      // bredvid ett brett klipp
       : (Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28);
     node.style.left = pos ? pos[0] : side + "%"; node.style.top = pos ? pos[1] : (10 + Math.random() * 80) + "%";
     splashLayer.append(node);
-    if (live) playVote(v, mediaFiles);
+    if (live) playVote(v, mediaFiles, who);
     return node;
   }
   function voteReveal() {
@@ -1662,7 +1663,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-155500";
+const BUILD = "20261212-160148";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
