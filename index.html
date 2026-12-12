@@ -77,6 +77,9 @@
   .shake { animation: shake .35s; }
   @keyframes shake { 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
   .fireworks { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+  .media audio { width: min(520px, 80%); }
+  .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
+  .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -238,7 +241,8 @@
             autoplay: true    startar klippet när svarstiden börjar
    type: "break" är en paus utan poäng: först en skylt (q och sub), sedan spelas klippet medan alla
             tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
-   art:     valfritt, för frågor utan media: en inbyggd illustration ("gift", "calendar", "snowman", "nativity")
+   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music") för frågor utan media,
+            och som bild till ljudfrågor (media.type "audio")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
    type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
@@ -272,6 +276,9 @@ const QUIZ = {
     { q: "Vad heter den här grabben?", time: 20,
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
       media: { type: "image", file: "grabben.jpg" } },
+    { q: "Vad heter låten?", time: 30, art: "music",
+      a: ["Let Them Know It's Christmas", "Is It Christmas For Real?", "Do They Know It's Christmas?", "Feed The World"], correct: 2,
+      media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
     { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
     { type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
@@ -475,6 +482,16 @@ const ART = {
     <path d="M180 79L204 84L180 88Z" fill="#e8791c"/>
     <circle cx="180" cy="122" r="4" fill="#1d3b2c"/><circle cx="180" cy="140" r="4" fill="#1d3b2c"/><circle cx="180" cy="158" r="4" fill="#1d3b2c"/>
     ${spark(60, 56, 11, "#c9d6dd")}${spark(306, 52, 13, "#c9d6dd")}${spark(318, 214, 9, "#c9d6dd")}${spark(44, 226, 9, "#c9d6dd")}
+  </svg>`,
+  music: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Skiva och noter">
+    <ellipse cx="170" cy="280" rx="120" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <circle cx="170" cy="160" r="112" fill="#1d3b2c"/>
+    <circle cx="170" cy="160" r="94" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="170" cy="160" r="78" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="170" cy="160" r="62" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+    <path d="M92 104A96 96 0 0 1 150 66" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="170" cy="160" r="40" fill="#c8102e"/><circle cx="170" cy="160" r="30" fill="none" stroke="#fffdf7" stroke-opacity=".5" stroke-width="2"/><circle cx="170" cy="160" r="6" fill="#fffdf7"/>
+    <g fill="#c9a24a"><ellipse cx="282" cy="118" rx="16" ry="12" transform="rotate(-20 282 118)"/><rect x="293" y="46" width="6" height="74"/><path d="M293 46C318 52 330 66 326 88C320 72 308 66 299 66Z"/></g>
+    <g fill="#c8102e"><ellipse cx="312" cy="214" rx="13" ry="10" transform="rotate(-20 312 214)"/><rect x="321" y="158" width="5" height="58"/><path d="M321 158C340 163 350 174 347 191C342 179 333 174 326 174Z"/></g>
+    ${spark(40, 70, 11)}${spark(60, 236, 8, "#1f6b45")}${spark(250, 258, 9)}${spark(236, 40, 7, "#1f6b45")}
   </svg>`,
   nativity: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Stall med stjärna">
     <ellipse cx="180" cy="278" rx="140" ry="12" fill="#1d3b2c" opacity=".09"/>
@@ -1080,7 +1097,9 @@ function runHost(vault) {
       const f = (G.phase === "reveal" && m.revealFile && mediaFiles[m.revealFile.toLowerCase()]) || mediaFiles[m.file.toLowerCase()];
       if (node.getAttribute("src") !== f) node.setAttribute("src", f);
     }
-    return h("div", { class: "media" + (small ? (node.tagName === "IMG" || m.showAt === "answer" || m.revealFile ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
+    let pic = null;
+    if (node.tagName === "AUDIO" && q.art && ART[q.art]) { pic = h("div", { class: "audiopic" }); pic.innerHTML = ART[q.art](); }
+    return h("div", { class: "media" + (pic ? " audioq" : "") + (small ? (node.tagName === "IMG" || m.showAt === "answer" || m.revealFile ? " mid" : " small") : "") }, pic, node, rows.length ? h("div", { class: "row" }, rows) : null);
   }
 
   function artBlock(qi, small) {
@@ -1503,7 +1522,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-142400";
+const BUILD = "20261212-142848";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
