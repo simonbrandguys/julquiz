@@ -238,7 +238,8 @@ const QUIZ = {
       a: ["Nån färs skulle man ha ja...", "Håll käften Markus!", "Nån dvärg skulle man ha ja...", "Nån färg skulle man ha ja..."], correct: 2,
       media: { type: "video", file: "reel3.mp4", revealFile: "reel4.mp4", autoplay: "intro" } },
     { q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
-      a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1 },
+      a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1,
+      media: { type: "image", file: "julklapp.jpg" } },
     { q: "Vad heter den här grabben?", time: 20,
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
       media: { type: "image", file: "grabben.jpg" } },
@@ -926,6 +927,7 @@ function runHost(vault) {
   }
   function mediaBlock(qi, small) {
     const q = QUIZ.questions[qi], m = q.media; if (!m) return null;
+    if (q.art && !mediaFiles[m.file.toLowerCase()]) return null;      // bilden är inte inläst: visa illustrationen i stället
     const revealClip = m.type !== "image" && m.revealFile && (G.phase === "reveal" || G.phase === "scores");
     const node = mediaNode(qi, revealClip), rows = [];
     const playable = node.tagName === "VIDEO" || node.tagName === "AUDIO";
@@ -1358,7 +1360,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-132000";
+const BUILD = "20261212-132415";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
