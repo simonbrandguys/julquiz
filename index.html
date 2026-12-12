@@ -47,7 +47,8 @@
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
   .media.small video, .media.small img { max-height: 26vh; }
-  .media.mid img, .media.mid video { max-height: 40vh; }
+  .media.mid img, .media.mid video { max-height: 32vh; }
+  .media.small, .media.mid { flex: 0 0 auto; min-height: 0; }   /* får inte tryckas ihop över rubrik och klocka */
   .art svg { height: 44vh; max-width: 100%; }
   .art.small svg { height: 24vh; }
   .media .ph { border: 2px dashed #c5d0c8; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
@@ -162,9 +163,10 @@
             file: filnamn
             start / stopAt:   klippet spelas från start och pausar vid stopAt (sekunder)
             revealEnd:        facit-klippet spelas från stopAt hit (utelämna = till slutet)
-            revealFile:       för bilder: en annan bild som visas vid facit
+            revealFile:       en annan bild eller ett annat klipp som visas vid facit (klipp startar av sig självt)
             showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
-            autoplay: true:   starta klippet av sig självt när svarstiden börjar
+            autoplay: "intro" startar klippet när frågan visas; sista bildrutan står kvar under svarstiden
+            autoplay: true    startar klippet när svarstiden börjar
    art:     valfritt, för frågor utan media: en inbyggd illustration ("gift", "calendar", "snowman", "nativity")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
@@ -181,10 +183,10 @@ const QUIZ = {
   questions: [
     { q: "Vad sägs härnäst?", time: 20,
       a: ["En sån färg skulle man ha", "En sån skulle man aldrig ha råd med", "Den där var ju inte snygg", "Vad kostar en sån där?"], correct: 0,
-      media: { type: "video", file: "reel.mp4", start: 0, stopAt: 3, revealEnd: 6 } },
-    { q: "Vad svarar kompisen?", time: 20,
+      media: { type: "video", file: "reel1.mp4", revealFile: "reel2.mp4", autoplay: "intro" } },
+    { q: "Vad svarar mamman?", time: 20,
       a: ["Nån färs skulle man ha ja...", "Ja, den var riktigt fin", "Nån dvärg skulle man ha ja...", "Nån färja skulle man ha ja..."], correct: 2,
-      media: { type: "video", file: "reel.mp4", start: 3, stopAt: 6 } },
+      media: { type: "video", file: "reel3.mp4", revealFile: "reel4.mp4", autoplay: "intro" } },
     { q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
       a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1 },
     { q: "Vad heter den här grabben?", time: 20,
@@ -669,12 +671,18 @@ function runHost(vault) {
   }
   function pushAll() { net.broadcast(buildState()); }
 
-  function setPhase(ph) { G.phase = ph; saveNow(); render(); pushAll(); }
+  function setPhase(ph) { G.phase = ph; saveNow(); render(); pushAll(); autoplay(); }
+  function autoplay() {      // klipp som ska starta av sig själva när en fas börjar
+    const q = QUIZ.questions[G.qi], m = q && q.media; if (!m || m.type === "image") return;
+    let node = null, from = m.start, to = m.stopAt;
+    if (G.phase === "intro" && m.autoplay === "intro" && m.showAt !== "answer") node = mediaNode(G.qi);
+    else if (G.phase === "answering" && (m.autoplay === true || m.autoplay === "answer")) node = mediaNode(G.qi);
+    else if (G.phase === "reveal" && m.revealFile) { node = mediaNode(G.qi, true); from = 0; to = null; const main = mediaNode(G.qi); if (main && main.pause) main.pause(); }
+    if (node && node.play) playSpan(node, from, to);
+  }
   function next() {
     if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
     else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering");
-      const m = QUIZ.questions[G.qi].media;      // klipp som ska börja spelas när svarsalternativen visas
-      if (m && m.autoplay) { const node = mediaNode(G.qi); if (node && node.play) playSpan(node, m.start, m.stopAt); }
     }
     else if (G.phase === "answering") endQuestion();
     else if (G.phase === "voteintro") setPhase("voting");
@@ -776,10 +784,11 @@ function runHost(vault) {
     for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
     render();
   }
-  function mediaNode(qi) {
-    if (mediaNodes[qi]) return mediaNodes[qi];
+  function mediaNode(qi, reveal) {
+    const key = qi + (reveal ? "r" : "");
+    if (mediaNodes[key]) return mediaNodes[key];
     const m = QUIZ.questions[qi].media; if (!m) return null;
-    const url = mediaFiles[m.file.toLowerCase()];
+    const url = mediaFiles[(reveal ? m.revealFile : m.file).toLowerCase()];
     let node;
     if (!url) node = h("div", { class: "ph" }, m.type === "image" ? "Bilden är inte inläst" : "Klippet är inte inläst");
     else if (m.type === "image") { node = h("img", { src: url, alt: "" }); }
@@ -787,7 +796,7 @@ function runHost(vault) {
       node = h(m.type === "audio" ? "audio" : "video", { src: url, controls: true, playsinline: true, preload: "auto" });
       node.addEventListener("loadedmetadata", () => { node.currentTime = m.start || 0; }, { once: true });
     }
-    mediaNodes[qi] = node; return node;
+    mediaNodes[key] = node; return node;
   }
   function playSpan(node, from, to) {
     node._limit = (to === null || to === undefined) ? null : to;
@@ -802,20 +811,21 @@ function runHost(vault) {
   }
   function mediaBlock(qi, small) {
     const q = QUIZ.questions[qi], m = q.media; if (!m) return null;
-    const node = mediaNode(qi), rows = [];
+    const revealClip = m.type !== "image" && m.revealFile && (G.phase === "reveal" || G.phase === "scores");
+    const node = mediaNode(qi, revealClip), rows = [];
     const playable = node.tagName === "VIDEO" || node.tagName === "AUDIO";
     if (playable) {
       const t = h("span", { class: "muted", id: "clock" }, "");
       node.ontimeupdate = () => { t.textContent = "tid " + node.currentTime.toFixed(1) + " s"; };
-      if (G.phase === "intro" || G.phase === "answering") rows.push(h("button", { class: "btn ghost", onclick: () => playSpan(node, m.start, m.stopAt) }, "▶ Spela klippet"));
-      if (G.phase === "reveal") rows.push(h("button", { class: "btn ghost", onclick: () => playSpan(node, m.stopAt !== undefined ? m.stopAt : m.start, m.revealEnd) }, "▶ Spela facit"));
-      rows.push(t);
+      if (G.phase === "intro") rows.push(h("button", { class: "btn ghost", onclick: () => playSpan(node, m.start, m.stopAt) }, "▶ Spela klippet"));
+      if (G.phase === "reveal") rows.push(h("button", { class: "btn ghost", onclick: () => revealClip ? playSpan(node, 0, null) : playSpan(node, m.stopAt !== undefined ? m.stopAt : m.start, m.revealEnd) }, "▶ Spela facit"));
+      if (G.phase !== "answering") rows.push(t);
     }
     if (node.tagName === "IMG") {
       const f = (G.phase === "reveal" && m.revealFile && mediaFiles[m.revealFile.toLowerCase()]) || mediaFiles[m.file.toLowerCase()];
       if (node.getAttribute("src") !== f) node.setAttribute("src", f);
     }
-    return h("div", { class: "media" + (small ? (node.tagName === "IMG" || m.showAt === "answer" ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
+    return h("div", { class: "media" + (small ? (node.tagName === "IMG" || m.showAt === "answer" || m.revealFile ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
   }
 
   function artBlock(qi, small) {
