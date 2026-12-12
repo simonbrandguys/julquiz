@@ -65,7 +65,20 @@
   .lobby { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: start; width: min(1100px, 100%); }
   .qr { background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(29,59,44,.08); border-radius: 16px; padding: 10px; width: min(300px, 34vw); }
   .qr svg { display: block; width: 100%; height: auto; }
-  .code { font-size: 3.2rem; font-weight: 800; letter-spacing: .2em; color: var(--gold); }
+  .code { letter-spacing: .14em; color: var(--ink); }
+  .lobby2 { position: relative; flex: 1; width: 100%; min-height: 0; }
+  .bubbles { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+  .bub { position: absolute; left: 0; top: 0; will-change: transform; }
+  .bub-in { display: block; padding: 12px 26px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 1.8rem; white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(29,59,44,.18), inset 0 -4px 0 rgba(0,0,0,.14); animation: bubpop .55s cubic-bezier(.2, 1.7, .4, 1); }
+  .bubbles.many .bub-in { font-size: 1.45rem; padding: 9px 20px; }
+  .bub.off .bub-in { opacity: .4; }
+  @keyframes bubpop { from { transform: scale(0); } to { transform: scale(1); } }
+  .qrbox { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2; display: grid; gap: 12px; justify-items: center; text-align: center; }
+  .qrbox .qr { width: min(330px, 36vh); }
+  .lobbycount { font-weight: 700; font-size: 1.25rem; }
+  .lobby2 .hostbox { position: absolute; left: 0; bottom: 0; z-index: 3; max-width: 520px; }
+  .lobby2 .hostbox[open] { background: var(--bg); border-radius: 16px; padding: 8px 12px 12px; box-shadow: 0 8px 28px rgba(29,59,44,.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: var(--tint); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
   .chip.off { opacity: .45; }
@@ -622,7 +635,7 @@ function runHost(vault) {
     h("header", {}, h("span", { class: "brand" }, QUIZ.title), prog, h("span", { class: "sp" }),
       h("span", { class: "join" }, baseUrl().replace(/^https?:\/\//, "") + " · kod ", h("b", {}, G.code))),
     stage,
-    h("footer", {}, status, h("span", { class: "sp" }), h("span", { class: "muted" }, "Mellanslag = nästa"), nextBtn)));
+    h("footer", {}, status, h("span", { class: "sp" }), nextBtn)));
   document.addEventListener("keydown", (e) => {
     if ((e.key === " " || e.key === "ArrowRight") && !/INPUT|TEXTAREA|BUTTON|VIDEO|AUDIO/.test(e.target.tagName)) { e.preventDefault(); next(); }
   });
@@ -891,6 +904,61 @@ function runHost(vault) {
     const q = QUIZ.questions[qi]; if (!q.art || !ART[q.art]) return null;
     const box = h("div", { class: "media art" + (small ? " small" : "") }); box.innerHTML = ART[q.art](); return box;
   }
+  /* ---- lobbyn: spelarnas namn svävar runt som bubblor ---- */
+  const bubbles = {}, BUBBLE_COLORS = ["#c8102e", "#1f6b45", "#c9a24a", "#1f6fd1", "#7b3fc4", "#e8791c"];
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let bubbleLayer = null, bubbleRaf = 0, bubbleT = 0;
+  function syncBubbles() {
+    if (!bubbleLayer) bubbleLayer = h("div", { class: "bubbles" });
+    const ids = Object.keys(G.players);
+    bubbleLayer.classList.toggle("many", ids.length > 12);
+    ids.forEach((pid, i) => {
+      let b = bubbles[pid];
+      if (!b) {
+        const inner = h("span", { class: "bub-in" }, ""), el = h("div", { class: "bub" }, inner);
+        inner.style.background = BUBBLE_COLORS[i % BUBBLE_COLORS.length];
+        b = bubbles[pid] = { el, inner, x: null, y: 0, vx: 0, vy: 0, w: 0, h: 0 }; bubbleLayer.append(el);
+      }
+      if (b.inner.textContent !== G.players[pid].name) b.inner.textContent = G.players[pid].name;
+      b.el.classList.toggle("off", !connOf[pid]);
+    });
+    for (const pid of Object.keys(bubbles)) if (!G.players[pid]) { bubbles[pid].el.remove(); delete bubbles[pid]; }
+    if (!bubbleRaf) { bubbleT = 0; bubbleRaf = requestAnimationFrame(stepBubbles); }
+  }
+  function stepBubbles(t) {
+    bubbleRaf = 0;
+    if (G.phase !== "lobby" || !bubbleLayer) return;
+    if (!bubbleLayer.isConnected) { bubbleRaf = requestAnimationFrame(stepBubbles); return; }
+    const dt = bubbleT ? Math.min(0.05, (t - bubbleT) / 1000) : 0; bubbleT = t;
+    const W = bubbleLayer.clientWidth, H = bubbleLayer.clientHeight, o = bubbleLayer.getBoundingClientRect();
+    const obstacles = [...bubbleLayer.parentElement.querySelectorAll(".qrbox, .hostbox")].map((e) => { const a = e.getBoundingClientRect(); return { x0: a.left - o.left - 16, y0: a.top - o.top - 16, x1: a.right - o.left + 16, y1: a.bottom - o.top + 16 }; });
+    const hits = (b, r) => b.x < r.x1 && b.x + b.w > r.x0 && b.y < r.y1 && b.y + b.h > r.y0;
+    const list = Object.values(bubbles);
+    for (const b of list) {
+      b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+      if (b.x === null) {                       // ny bubbla: slumpad plats utanför QR-rutan
+        for (let k = 0; k < 60; k++) { b.x = Math.random() * Math.max(1, W - b.w); b.y = Math.random() * Math.max(1, H - b.h); if (!obstacles.some((r) => hits(b, r))) break; }
+        const a = Math.random() * 6.283, sp = still ? 0 : 24 + Math.random() * 26; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+      }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } else if (b.x + b.w > W) { b.x = W - b.w; b.vx = -Math.abs(b.vx); }
+      if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } else if (b.y + b.h > H) { b.y = H - b.h; b.vy = -Math.abs(b.vy); }
+      for (const r of obstacles) if (hits(b, r)) {      // studsa mot QR-rutan
+        const dl = b.x + b.w - r.x0, dr = r.x1 - b.x, du = b.y + b.h - r.y0, dd = r.y1 - b.y, m = Math.min(dl, dr, du, dd);
+        if (m === dl) { b.x -= dl; b.vx = -Math.abs(b.vx); } else if (m === dr) { b.x += dr; b.vx = Math.abs(b.vx); }
+        else if (m === du) { b.y -= du; b.vy = -Math.abs(b.vy); } else { b.y += dd; b.vy = Math.abs(b.vy); }
+      }
+    }
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {      // bubblor studsar mjukt mot varandra
+      const a = list[i], b = list[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox <= 0 || oy <= 0) continue;
+      if (ox < oy) { const s = a.x < b.x ? -1 : 1; a.x += s * ox / 2; b.x -= s * ox / 2; const v = a.vx; a.vx = b.vx; b.vx = v; if (Math.sign(a.vx) !== s && a.vx) a.vx = -a.vx; if (Math.sign(b.vx) === s && b.vx) b.vx = -b.vx; }
+      else { const s = a.y < b.y ? -1 : 1; a.y += s * oy / 2; b.y -= s * oy / 2; const v = a.vy; a.vy = b.vy; b.vy = v; if (Math.sign(a.vy) !== s && a.vy) a.vy = -a.vy; if (Math.sign(b.vy) === s && b.vy) b.vy = -b.vy; }
+    }
+    for (const b of list) b.el.style.transform = "translate(" + b.x.toFixed(1) + "px," + b.y.toFixed(1) + "px)";
+    bubbleRaf = requestAnimationFrame(stepBubbles);
+  }
   /* ---- rendering ---- */
   function answersGrid(q, reveal) {
     const counts = [0, 0, 0, 0];
@@ -948,13 +1016,15 @@ function runHost(vault) {
     if (G.phase === "lobby") {
       nextBtn.textContent = "Starta quizet";
       const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
-      setStage(h("div", { class: "lobby" },
-        h("div", { style: "display:grid;gap:12px;justify-items:center" }, qrNode(), h("div", { class: "code" }, G.code)),
-        h("div", { style: "display:grid;gap:18px;text-align:left" },
-          h("h1", { style: "margin:0;font-size:2.6rem" }, "Skanna koden och gå med"),
-          h("div", { class: "muted" }, "Eller gå till ", h("b", {}, baseUrl().replace(/^https?:\/\//, "")), " och skriv koden."),
-          location.protocol === "file:" && !LOCAL ? h("div", { class: "warn" }, "Sidan är öppnad som lokal fil. Mobilerna kan bara gå med när sidan ligger på en webbadress.") : null,
-          playerChips(),
+      syncBubbles();
+      const count = Object.keys(G.players).length, addr = baseUrl().replace(/^https?:\/\//, "").replace(/\/$/, "");
+      setStage(h("div", { class: "lobby2" }, bubbleLayer,
+        h("div", { class: "qrbox" },
+          h("h1", { class: "festive", style: "margin:0;font-size:3rem;color:var(--gold)" }, "Skanna och gå med"),
+          qrNode(),
+          h("div", { class: "muted" }, "eller gå till ", h("b", {}, addr), " och skriv ", h("b", { class: "code" }, G.code)),
+          h("div", { class: "lobbycount" }, count ? count + (count === 1 ? " spelare är med" : " spelare är med") : "Väntar på spelare…"),
+          location.protocol === "file:" && !LOCAL ? h("div", { class: "warn" }, "Sidan är öppnad som lokal fil. Mobilerna kan bara gå med när sidan ligger på en webbadress.") : null),
           h("details", { class: "hostbox", open: boxOpen, ontoggle: (e) => { boxOpen = e.target.open; } },
             h("summary", {}, "Värdens inställningar · " + files.filter((f) => mediaFiles[f.toLowerCase()]).length + " av " + files.length + " mediafiler inlästa"),
           h("div", { class: "card", style: "width:100%" },
@@ -962,7 +1032,7 @@ function runHost(vault) {
             h("input", { type: "file", multiple: true, accept: "video/*,audio/*,image/*", onchange: onPickFiles }),
             h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
           h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
-            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar"))))));
+            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar")))));
     } else if (G.phase === "intro" && isBreak(q)) {
       nextBtn.textContent = "Spela";
       setStage(h("div", { class: "media", style: "gap:22px" }, h("div", { class: "qnum" }, "Paus"),
