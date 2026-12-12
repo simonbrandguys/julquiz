@@ -250,7 +250,7 @@
 // Fel eller uteblivet svar nollställer raden. Rittävlingarna påverkar inte raden.
 const SCORE = { base: 700, speed: 300, streak: 50 };
 // Ljud hos värden. intro spelas medan en fråga utan film visas, answer under svarstid och ritande utan film,
-// lobby går i slinga medan folk går med, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
+// lobby (temat) går i slinga medan folk går med och spelas vid facit och topplista, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
 const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6 };
@@ -889,13 +889,17 @@ function runHost(vault) {
     }); t += 3600;
     at(t, () => { const rest = document.getElementById("finalrest"); if (rest) rest.classList.add("show"); G.finalDone = true; saveNow(); pushAll(); updateMusic(false); });
   }
-  function setPhase(ph) { if (G.phase === "final" || ph === "final") { clearFinale(); G.finalDone = false; } G.phase = ph; saveNow(); stopVoteClips(); render(); pushAll(); autoplay(); updateMusic(true); }
+  function setPhase(ph) { if (G.phase === "final" || ph === "final") { clearFinale(); G.finalDone = false; } G.phase = ph; saveNow(); stopVoteClips();
+    if (["scores", "intro", "lobby", "final", "voteintro"].includes(ph)) for (const node of Object.values(mediaNodes)) { try { if (node.pause) node.pause(); } catch (e) {} }   // inga klipp som ljuder vidare
+    render(); pushAll(); autoplay(); updateMusic(true); }
   let musicEl = null, musicName = null;
   function updateMusic(phaseStart) {      // bakgrundsmusik: bara i omgångar utan film
     const q = QUIZ.questions[G.qi]; let want = null;
     const film = q && q.media && q.media.type !== "image";
     if (q && !isBreak(q) && !film) { if (G.phase === "intro") want = SOUNDS.intro; else if (G.phase === "answering") want = SOUNDS.answer; }
     if (q && G.phase === "voting") want = SOUNDS.intro;
+    if (q && G.phase === "reveal" && !isBreak(q) && !film) want = SOUNDS.lobby;      // temat vid facit, utom när ett klipp spelas
+    if (G.phase === "scores") want = SOUNDS.lobby;                                    // fortsätter utan avbrott över topplistan
     if (G.phase === "lobby" && lobbyMusic) want = SOUNDS.lobby;
     if (G.phase === "final" && G.finalDone) want = SOUNDS.lobby;            // temat spelas när vinnaren är utropad
     const restart = phaseStart && G.phase === "voting";            // börja om för varje ny teckning
@@ -1499,7 +1503,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-141520";
+const BUILD = "20261212-142400";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
