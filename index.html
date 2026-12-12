@@ -294,7 +294,7 @@ const QUIZ = {
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
       media: { type: "image", file: "grabben.jpg" } },
     { q: "I vilket land äter många KFC på julafton?", time: 20,
-      a: ["USA", "Australien", "Thailand", "Japan"], correct: 3,
+      a: ["Japan", "Australien", "Thailand", "USA"], correct: 0,
       media: { type: "image", file: "kfc.jpg" } },
     { q: "Vad heter låten?", time: 30, art: "music",
       a: ["Let Them Know It's Christmas", "Is It Christmas For Real?", "Do They Know It's Christmas?", "Feed The World"], correct: 2,
@@ -318,7 +318,7 @@ const QUIZ = {
       a: ["Polarexpressen", "Love Actually", "Die Hard", "Ensam hemma"], correct: 3,
       media: { type: "video", file: "home_alone_dude.mp4", showAt: "answer", autoplay: true } },
     { q: "Vad säger personen i filmen härnäst?", time: 20,
-      a: ["Merry Christmas, ya filthy animal", "Keep the change, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 1,
+      a: ["Keep the change, ya filthy animal", "Merry Christmas, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 0,
       media: { type: "video", file: "ha1.mp4", revealFile: "ha2.mp4", autoplay: "intro" } },
     { type: "vote", q: "Rita nånting kopplat till Jesu födelse.\nBäst teckning vinner.", time: 60, art: "nativity",
       hint: "Du har en minut på dig. Välj färger och rita." },
@@ -1663,7 +1663,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-160148";
+const BUILD = "20261212-161258";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
