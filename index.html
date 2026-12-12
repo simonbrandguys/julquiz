@@ -80,6 +80,18 @@
   .media audio { width: min(520px, 80%); }
   .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
   .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
+  .tomtes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .tomte { position: absolute; width: clamp(84px, 7.4vw, 132px); transform: translate(-50%, -50%); }
+  .tomte svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+  .tomte .eyes2 { opacity: 0; }
+  .tomte.hit svg { animation: tomtehit .65s; }
+  .tomte.hit .eyes1 { opacity: 0; } .tomte.hit .eyes2 { opacity: 1; }
+  @keyframes tomtehit { 15% { transform: rotate(-14deg) scale(1.07, .86); } 45% { transform: rotate(10deg) scale(.95, 1.06); } 75% { transform: rotate(-4deg); } }
+  .tomtesay { position: absolute; z-index: 3; transform: translate(-50%, -100%); background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 6px 14px;
+    font-weight: 800; font-size: 1.3rem; white-space: nowrap; animation: saypop .2s cubic-bezier(.2, 1.8, .4, 1); box-shadow: 0 6px 14px rgba(29,59,44,.18); }
+  .tomtesay::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--ink); }
+  @keyframes saypop { from { transform: translate(-50%, -80%) scale(0); } to { transform: translate(-50%, -100%) scale(1); } }
+  @media (max-width: 1100px) { .tomte:nth-child(n+4) { display: none; } }
   .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; }
   .snowball { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; will-change: transform;
     box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 8px 16px rgba(40,70,90,.4); }
@@ -276,6 +288,7 @@ const VOTE_SECONDS = 10;
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
 const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
+const TOMTE_VOICE = true;      // false = tomtarna brummar bara, utan datorns talröst
 const QUIZ = {
   title: "Julmästaren",
   questions: [
@@ -549,6 +562,25 @@ const ART = {
   </svg>`,
 };
 
+// Tomtarna som står i lobbyn och tar emot snöbollar. Egen teckning i samma stil som övriga illustrationer.
+const TOMTE_SVG = `<svg viewBox="0 0 120 150" aria-hidden="true">
+  <ellipse cx="60" cy="144" rx="42" ry="6" fill="#1d3b2c" opacity=".1"/>
+  <rect x="33" y="126" width="23" height="17" rx="6" fill="#1d3b2c"/><rect x="64" y="126" width="23" height="17" rx="6" fill="#1d3b2c"/>
+  <path d="M24 132C20 92 34 70 60 70C86 70 100 92 96 132Z" fill="#c8102e"/>
+  <rect x="24.5" y="106" width="71" height="10" fill="#1d3b2c"/><rect x="52" y="103" width="16" height="16" rx="3" fill="#e9b949"/><rect x="56" y="107" width="8" height="8" rx="1" fill="#1d3b2c"/>
+  <rect x="22" y="124" width="76" height="10" rx="5" fill="#fffdf7"/>
+  <circle cx="22" cy="100" r="9.5" fill="#1f6b45"/><circle cx="98" cy="100" r="9.5" fill="#1f6b45"/>
+  <circle cx="60" cy="56" r="22" fill="#f1c9a5"/>
+  <path d="M37 54C34 86 50 102 60 102C70 102 86 86 83 54C77 66 68 68 60 68C52 68 43 66 37 54Z" fill="#fffdf7"/>
+  <path d="M60 64C54 57 44 59 41 66C49 71 56 69 60 64C64 69 71 71 79 66C76 59 66 57 60 64Z" fill="#fff" stroke="#e3dccd" stroke-width="1"/>
+  <circle cx="60" cy="58" r="5" fill="#e59a86"/>
+  <g class="eyes1"><circle cx="51" cy="49" r="2.7" fill="#1d3b2c"/><circle cx="69" cy="49" r="2.7" fill="#1d3b2c"/></g>
+  <g class="eyes2" stroke="#1d3b2c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M47 46l7 3-7 3"/><path d="M73 46l-7 3 7 3"/></g>
+  <path d="M36 44C40 13 67 3 93 22C79 22 80 36 84 44Z" fill="#c8102e"/>
+  <rect x="32" y="38" width="56" height="12" rx="6" fill="#fffdf7"/><circle cx="95" cy="22" r="8.5" fill="#fffdf7"/>
+</svg>`;
+const TOMTE_LINES = ["Aj!", "Ouch!", "Ho ho ho!", "Oj oj!", "Hörru!", "Mitt skägg!", "Aj aj aj!", "Ho ho… aj!"];
+
 /* ============================ Ljud och färgskvättar (värden) ============================ */
 let AC = null;
 function audio() {
@@ -634,6 +666,18 @@ const SNOWFX = {      // snöbollskrig i lobbyn: sus när bollen kastas, duns n�
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
     src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + 0.4);
     if (window.__audioLog) window.__audioLog.push("snö: kast");
+  },
+  ouch(text) {        // tomten säger sin replik med datorns talröst (mörk och lite långsam); annars ett brummande "ho ho"
+    if (window.__audioLog) window.__audioLog.push("tomte: " + text);
+    try {
+      const sy = window.speechSynthesis;
+      if (TOMTE_VOICE && sy && window.SpeechSynthesisUtterance && !sy.speaking && !sy.pending) {
+        const u = new SpeechSynthesisUtterance(text.replace("Ouch", "Aotch").replace("…", ",")); u.lang = "sv-SE"; u.pitch = 0.25 + Math.random() * 0.45; u.rate = 0.95; u.volume = Math.min(1, VOLUME.snow + 0.3);
+        sy.speak(u); return;
+      }
+    } catch (e) {}
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02, v = VOLUME.snow, n = /ho/i.test(text) ? 3 : 1;
+    for (let i = 0; i < n; i++) tone(ac, "sawtooth", 165 - i * 12, 120 - i * 10, t + i * 0.2, 0.17, 0.5 * v, 650);
   },
   hit() {
     const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
@@ -1212,7 +1256,7 @@ function runHost(vault) {
     if (!bubbleLayer.isConnected) { bubbleRaf = requestAnimationFrame(stepBubbles); return; }
     const dt = bubbleT ? Math.min(0.05, (t - bubbleT) / 1000) : 0; bubbleT = t;
     const W = bubbleLayer.clientWidth, H = bubbleLayer.clientHeight, o = bubbleLayer.getBoundingClientRect();
-    const obstacles = [...bubbleLayer.parentElement.querySelectorAll(".qrbox, .hostbox")].map((e) => { const a = e.getBoundingClientRect(); return { x0: a.left - o.left - 16, y0: a.top - o.top - 16, x1: a.right - o.left + 16, y1: a.bottom - o.top + 16 }; });
+    const obstacles = [...bubbleLayer.parentElement.querySelectorAll(".qrbox, .hostbox, .tomte")].filter((e) => e.offsetWidth).map((e) => { const a = e.getBoundingClientRect(), pad = e.classList.contains("tomte") ? 4 : 16; return { x0: a.left - o.left - pad, y0: a.top - o.top - pad, x1: a.right - o.left + pad, y1: a.bottom - o.top + pad }; });
     const hits = (b, r) => b.x < r.x1 && b.x + b.w > r.x0 && b.y < r.y1 && b.y + b.h > r.y0;
     const list = Object.values(bubbles);
     for (const b of list) {
@@ -1243,15 +1287,33 @@ function runHost(vault) {
   }
   /* ---- lobbyn: snöbollar från mobilerna ---- */
   const snowLayer = h("div", { class: "snowfx" }), lastSnow = {}, SNOW_PHASES = ["lobby", "scores", "final"];
+  const tomteLayer = h("div", { class: "tomtes" }, [[11, 36], [89, 38], [27, 79], [80, 80]].map(([x, y]) => {
+    const el = h("div", { class: "tomte", style: "left:" + x + "%;top:" + y + "%" }); el.innerHTML = TOMTE_SVG; return el; }));
+  function tomteOuch(el) {       // tomten rycker till, blundar hårt och säger något i en pratbubbla ovanför snöfläckarna
+    const line = TOMTE_LINES[Math.floor(Math.random() * TOMTE_LINES.length)], r = el.getBoundingClientRect(), o = stage.getBoundingClientRect();
+    el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+    if (el._say) el._say.remove();
+    const say = el._say = h("div", { class: "tomtesay" }, line);
+    say.style.left = (r.left - o.left + r.width / 2) + "px"; say.style.top = (r.top - o.top - 4) + "px"; snowLayer.append(say);
+    SNOWFX.ouch(line);
+    clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove("hit"); say.remove(); }, 1400);
+  }
   function throwSnowball(pid) {      // tillåtet i lobbyn, vid topplistan och under prisutdelningen
     const now = Date.now(), box = stage;
     if (!SNOW_PHASES.includes(G.phase) || now - (lastSnow[pid] || 0) < 300) return;
     lastSnow[pid] = now;
     const W = box.clientWidth, H = box.clientHeight, o = box.getBoundingClientRect(), qrEl = box.querySelector(".qrbox"), qr = qrEl ? qrEl.getBoundingClientRect() : null;
-    let tx = 0, ty = 0;
-    for (let k = 0; k < 40; k++) {          // träffpunkt var som helst utom över QR-koden
-      tx = 70 + Math.random() * (W - 140); ty = 60 + Math.random() * (H - 150);
-      if (!qr || !(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
+    let tx = 0, ty = 0, victim = null;
+    const toms = G.phase === "lobby" ? [...tomteLayer.children].filter((e) => e.isConnected && e.offsetWidth) : [];
+    if (toms.length && Math.random() < 0.55) {       // drygt hälften av bollarna siktar på en tomte
+      victim = toms[Math.floor(Math.random() * toms.length)]; const r = victim.getBoundingClientRect();
+      tx = r.left - o.left + r.width * (0.3 + Math.random() * 0.4); ty = r.top - o.top + r.height * (0.22 + Math.random() * 0.45);
+    } else {
+      for (let k = 0; k < 40; k++) {          // annars var som helst utom över QR-koden
+        tx = 70 + Math.random() * (W - 140); ty = 60 + Math.random() * (H - 150);
+        if (!qr || !(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
+      }
+      victim = toms.find((e) => { const r = e.getBoundingClientRect(); return tx > r.left - o.left && tx < r.right - o.left && ty > r.top - o.top && ty < r.bottom - o.top; }) || null;
     }
     const sx = W * (0.1 + Math.random() * 0.8), sy = H + 70, mx = (sx + tx) / 2, my = Math.min(ty, H * 0.5) - 60 - Math.random() * 120;
     const col = colorOf(pid), ball = h("div", { class: "snowball" });
@@ -1259,12 +1321,12 @@ function runHost(vault) {
     snowLayer.append(ball); SNOWFX.toss();
     const land = () => {
       ball.remove(); if (!SNOW_PHASES.includes(G.phase)) return;
-      SNOWFX.hit();
+      SNOWFX.hit(); if (victim && G.phase === "lobby") tomteOuch(victim);
       const tag = h("span", {}, G.players[pid] ? G.players[pid].name : ""); tag.style.background = col;
       const sp = h("div", { class: "snowsplat pop" }, splatNode(col, 100 + Math.random() * 70), tag);
       sp.style.left = tx + "px"; sp.style.top = ty + "px"; snowLayer.append(sp);
       setTimeout(() => sp.classList.add("melt"), 3200); setTimeout(() => sp.remove(), 4800);
-      while (snowLayer.children.length > 40) snowLayer.firstChild.remove();
+      const old = snowLayer.querySelectorAll(".snowsplat"); for (let k = 0; k < old.length - 40; k++) old[k].remove();
       if (G.phase === "lobby") for (const b of Object.values(bubbles)) {      // namnbubblor i närheten får en knuff
         if (b.x === null) continue; const dx = b.x + b.w / 2 - tx, dy = b.y + b.h / 2 - ty, d = Math.hypot(dx, dy) || 1;
         if (d < 260) { const k = 230 * (1 - d / 260); b.vx += dx / d * k; b.vy += dy / d * k; }
@@ -1335,7 +1397,7 @@ function runHost(vault) {
       const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.lobby, SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
       syncBubbles();
       const count = Object.keys(G.players).length, addr = baseUrl().replace(/^https?:\/\//, "").replace(/\/$/, "");
-      setStage(h("div", { class: "lobby2" }, bubbleLayer,
+      setStage(h("div", { class: "lobby2" }, tomteLayer, bubbleLayer,
         h("div", { class: "qrbox" },
           h("h1", { class: "festive", style: "margin:0;font-size:3rem;color:var(--gold)" }, "Skanna och gå med"),
           qrNode(),
@@ -1679,7 +1741,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-161613";
+const BUILD = "20261212-162132";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
