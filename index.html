@@ -47,7 +47,7 @@
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
   .media.small video, .media.small img { max-height: 26vh; }
-  .media.mid img { max-height: 40vh; }
+  .media.mid img, .media.mid video { max-height: 40vh; }
   .art svg { height: 44vh; max-width: 100%; }
   .art.small svg { height: 24vh; }
   .media .ph { border: 2px dashed #c5d0c8; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
@@ -164,6 +164,7 @@
             revealEnd:        facit-klippet spelas från stopAt hit (utelämna = till slutet)
             revealFile:       för bilder: en annan bild som visas vid facit
             showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
+            autoplay: true:   starta klippet av sig självt när svarstiden börjar
    art:     valfritt, för frågor utan media: en inbyggd illustration ("gift", "calendar", "snowman", "nativity")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
@@ -197,9 +198,9 @@ const QUIZ = {
     { q: "Extrem inzoomning: vad är det här?", time: 20,
       a: ["Blossa glögg", "Apotekarnes julmust", "Kinder adventskalender", "Annas pepparkakor"], correct: 1,
       media: { type: "image", file: "julmust-zoom.jpg", revealFile: "julmust.jpg" } },
-    { q: "Vilken julfilm föreställer teckningen?", time: 20,
+    { q: "Vilken film är den här personen med i?", time: 30,
       a: ["Die Hard", "Love Actually", "Grinchen", "Ensam hemma"], correct: 3,
-      media: { type: "image", file: "teckning.jpg", showAt: "answer" } },
+      media: { type: "video", file: "home_alone_dude.mp4", showAt: "answer", autoplay: true } },
     { q: "Ensam hemma: vad sägs härnäst?", time: 20,
       a: ["Merry Christmas, ya filthy animal", "Keep the change, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 1,
       media: { type: "video", file: "ensamhemma.mp4", start: 0, stopAt: 5 } },
@@ -671,7 +672,10 @@ function runHost(vault) {
   function setPhase(ph) { G.phase = ph; saveNow(); render(); pushAll(); }
   function next() {
     if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
-    else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering"); }
+    else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering");
+      const m = QUIZ.questions[G.qi].media;      // klipp som ska börja spelas när svarsalternativen visas
+      if (m && m.autoplay) { const node = mediaNode(G.qi); if (node && node.play) playSpan(node, m.start, m.stopAt); }
+    }
     else if (G.phase === "answering") endQuestion();
     else if (G.phase === "voteintro") setPhase("voting");
     else if (G.phase === "voting") advanceVote();
@@ -811,7 +815,7 @@ function runHost(vault) {
       const f = (G.phase === "reveal" && m.revealFile && mediaFiles[m.revealFile.toLowerCase()]) || mediaFiles[m.file.toLowerCase()];
       if (node.getAttribute("src") !== f) node.setAttribute("src", f);
     }
-    return h("div", { class: "media" + (small ? (node.tagName === "IMG" ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
+    return h("div", { class: "media" + (small ? (node.tagName === "IMG" || m.showAt === "answer" ? " mid" : " small") : "") }, node, rows.length ? h("div", { class: "row" }, rows) : null);
   }
 
   function artBlock(qi, small) {
