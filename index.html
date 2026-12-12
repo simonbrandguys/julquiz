@@ -207,6 +207,7 @@
   .pkey div { border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 1.15rem; text-align: left; }
   .vbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
   .vbtn.unpicked { opacity: .3; }
+  .vbtn.dim { opacity: .5; }
   .swatches { display: flex; gap: 6px; }
   .sw { flex: 1; height: 38px; border-radius: 10px; border: 3px solid rgba(0,0,0,.14); }
   .sw.on { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
@@ -267,6 +268,8 @@
 // Flera rätt i rad ger bonus: streak poäng för andra rätta svaret i rad, dubbelt för tredje, och så vidare.
 // Fel eller uteblivet svar nollställer raden. Rittävlingarna påverkar inte raden.
 const SCORE = { base: 700, speed: 300, streak: 50 };
+// Röstningen på teckningar: så många sekunder visas varje teckning. Man kan ändra sin röst tills tiden är slut; den sista gäller.
+const VOTE_SECONDS = 10;
 // Ljud hos värden. intro spelas medan en fråga utan film visas, answer under svarstid och ritande utan film,
 // lobby (temat) går i slinga medan folk går med och spelas vid facit och topplista, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
@@ -888,9 +891,11 @@ function runHost(vault) {
         }
         if (!pid || !G.players[pid] || G.phase !== "voting" || m.qi !== G.qi || m.vi !== G.vi || ![1, 2, 3, 4, 5, 6].includes(m.v)) return;
         const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
-        if (pid === artist || an.votes[pid] !== undefined) return;
-        an.votes[pid] = m.v; save(); net.send(cid, buildState());
-        addSplash(m.v, true); tick(); checkVotesDone();
+        if (pid === artist || an.votes[pid] === m.v) return;
+        an.votes[pid] = m.v; save(); net.send(cid, buildState());           // senaste rösten gäller
+        const old = voteSplats[pid], pos = old ? [old.style.left, old.style.top] : null;
+        if (old) old.remove();
+        voteSplats[pid] = addSplash(m.v, true, false, pos); tick();
       }
     },
   });
@@ -914,7 +919,7 @@ function runHost(vault) {
       if (kind === "quiz") s.a = q.a; else s.hint = q.hint || "";
     }
     const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
-    if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; }
+    if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; s.time = VOTE_SECONDS * 1000; s.remaining = (G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now(); }
     if (q && shown && kind === "quiz") { s.correctText = q.a[q.correct]; s.a = q.a; s.correct = q.correct; }
     if (G.phase === "scores" || G.phase === "final") s.board = r.map((x) => [x.name, x.score]);          // topplistan, så att mobilen kan visa grannarna
     r.forEach((x, i) => {
@@ -1006,7 +1011,7 @@ function runHost(vault) {
     else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering");
     }
     else if (G.phase === "answering") endQuestion();
-    else if (G.phase === "voteintro") setPhase("voting");
+    else if (G.phase === "voteintro") { startVoteClock(); setPhase("voting"); }
     else if (G.phase === "voting") advanceVote();
     else if (G.phase === "reveal") {
       if (QUIZ.questions[G.qi].type === "draw" && (G.step || 0) < 2 && drawSubs().length > 1) { G.step = (G.step || 0) + 1; save(); render(); }
@@ -1049,16 +1054,12 @@ function runHost(vault) {
     }
     setPhase("reveal");
   }
-  function checkVotesDone() {      // alla anslutna utom konstnären har röstat -> gå vidare efter en kort paus
-    if (G.phase !== "voting") return;
-    const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
-    const voters = Object.keys(connOf).filter((pid) => pid !== artist);
-    if (voters.length && voters.every((pid) => an.votes[pid] !== undefined)) { clearTimeout(voteTimer); voteTimer = setTimeout(advanceVote, 2200); }
-  }
+  function checkVotesDone() {}      // varje teckning visas en fast tid (VOTE_SECONDS); ingen förtur när alla har röstat
+  function startVoteClock() { G.voteStart = Date.now(); clearTimeout(voteTimer); voteTimer = setTimeout(advanceVote, VOTE_SECONDS * 1000 + 250); }
   function advanceVote() {
     clearTimeout(voteTimer);
     if (G.phase !== "voting") return;
-    if (G.vi < G.order.length - 1) { G.vi++; setPhase("voting"); return; }
+    if (G.vi < G.order.length - 1) { G.vi++; startVoteClock(); setPhase("voting"); return; }
     const q = QUIZ.questions[G.qi];
     const list = G.order.map((pid) => {
       const an = G.players[pid].answers[G.qi], vs = Object.values(an.votes || {});
@@ -1078,14 +1079,16 @@ function runHost(vault) {
     return (G.order || []).map((pid) => ({ name: G.players[pid].name, an: G.players[pid].answers[G.qi] }))
       .filter((x) => x.an && x.an.place).sort((a, b) => a.an.place - b.an.place || b.an.sum - a.an.sum);
   }
-  function addSplash(v, live, wide) {
-    const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return;
+  let voteSplats = {};            // en färgskvätt per röstande; byter färg på samma plats när rösten ändras
+  function addSplash(v, live, wide, pos) {
+    const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return null;
     const node = h("div", { class: "splat" + (live ? " pop" : "") }, splatNode(o.c, 110 + Math.random() * 90));
     const side = wide ? (Math.random() < 0.5 ? 3 + Math.random() * 15 : 82 + Math.random() * 15)      // bredvid ett brett klipp
       : (Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28);
-    node.style.left = side + "%"; node.style.top = (10 + Math.random() * 80) + "%";
+    node.style.left = pos ? pos[0] : side + "%"; node.style.top = pos ? pos[1] : (10 + Math.random() * 80) + "%";
     splashLayer.append(node);
     if (live) playVote(v, mediaFiles);
+    return node;
   }
   function voteReveal() {
     const list = voteRanking();
@@ -1357,7 +1360,7 @@ function runHost(vault) {
     } else if (G.phase === "voteintro") {
       nextBtn.textContent = "Börja rösta";
       setStage(h("div", { class: "qnum" }, q.q.split("\n")[0]), h("h1", { class: "qtext" }, "Dags att rösta!"),
-        h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center;max-width:26em" }, "Teckningarna visas en i taget. Rösta på mobilen med färgen som passar. Du kan inte rösta på din egen."),
+        h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center;max-width:26em" }, "Varje teckning visas i " + VOTE_SECONDS + " sekunder. Rösta på mobilen med färgen som passar. Du kan ändra dig tills tiden är slut, men inte rösta på din egen."),
         h("div", { class: "votekey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, h("b", {}, o.n), h("span", {}, o.v)))));
     } else if (G.phase === "voting") {
       nextBtn.textContent = G.vi === G.order.length - 1 ? "Visa resultatet" : "Nästa teckning";
@@ -1365,8 +1368,10 @@ function runHost(vault) {
       splashLayer = h("div", { class: "splashes" });
       setStage(h("div", { class: "qnum" }, q.q.split("\n")[0] + " · teckning " + (G.vi + 1) + " av " + G.order.length),
         h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, sketch(an.strokes, 700, "dcanvas vote"), h("div", { class: "dname" }, p.name))),
-        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
-      for (const v of Object.values(an.votes)) addSplash(v, false);
+        h("div", { class: "legend" }, h("b", { id: "vtimer", style: "color:var(--gold);font-size:1.6rem;min-width:1.5em;text-align:center" }, ""), VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
+      voteSplats = {};
+      for (const [vp, v] of Object.entries(an.votes)) voteSplats[vp] = addSplash(v, false);
+      tickTimer = setInterval(tick, 200);
     } else if (G.phase === "reveal") {
       nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Topplista";
       if (isVote) setStage(voteReveal());
@@ -1400,10 +1405,12 @@ function runHost(vault) {
       const artist = G.order[G.vi], votes = G.players[artist].answers[G.qi].votes;
       const voters = Object.keys(connOf).filter((pid) => pid !== artist).length, done = Object.keys(votes).length;
       s += " · " + done + " av " + Math.max(voters, done) + " har röstat";
+      const vt = document.getElementById("vtimer"); if (vt) vt.textContent = Math.max(0, Math.ceil(((G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now()) / 1000));
     }
     status.textContent = s;
   }
   render(); updateMusic(false);
+  if (G.phase === "voting") startVoteClock();      // värdsidan laddades om mitt i röstningen: ge teckningen full tid igen
   if (vault) (async () => {      // hämta och lås upp mediafilerna en i taget i bakgrunden
     for (const [name, info] of Object.entries(vault.index)) {
       try {
@@ -1490,9 +1497,9 @@ function runPlayer(code) {
     btn.classList.add("thrown"); setTimeout(() => btn.classList.remove("thrown"), 160);
   }
   function vote(v) {
-    if (picked !== null || !S) return;
-    if (S.phase === "breakplay") { picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: -1, v }); render(); return; }
-    if (S.phase !== "voting" || S.artist === pid) return;
+    if (!S) return;
+    if (S.phase === "breakplay") { if (picked !== null) return; picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: -1, v }); render(); return; }
+    if (S.phase !== "voting" || S.artist === pid || picked === v || Date.now() > S.endAt) return;       // rösten får ändras tills tiden är slut
     picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: S.vi, v }); render();
   }
   function render() {
@@ -1519,16 +1526,18 @@ function runPlayer(code) {
         style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
       picked !== null ? h("div", { class: "muted", style: "text-align:center" }, "Tack! Inga poäng den här gången.") : null);
     if (S.phase === "voteintro") return wrap(h("div", { class: "pq serif" }, "Dags att rösta!"),
-      h("div", { class: "muted", style: "text-align:center" }, "Teckningarna visas en i taget på tv:n. Välj färgen som passar."),
+      h("div", { class: "muted", style: "text-align:center" }, "Varje teckning visas i " + VOTE_SECONDS + " sekunder på tv:n. Välj färgen som passar. Du kan ändra dig tills tiden är slut."),
       h("div", { class: "pkey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, o.n))));
     if (S.phase === "voting") {
-      const own = S.artist === pid;
+      const own = S.artist === pid, fill = h("i"), end = S.endAt;
+      const upd = () => { fill.style.width = Math.max(0, Math.min(100, (end - Date.now()) / S.time * 100)) + "%"; };
+      upd(); barTimer = setInterval(upd, 100);
       return wrap(h("div", { class: "pq serif" }, own ? "Din teckning visas nu" : "Vad tycker du om teckningen?"),
-        h("div", { class: "muted", style: "text-align:center" }, "Teckning " + (S.vi + 1) + " av " + S.vn),
+        h("div", { class: "muted", style: "text-align:center" }, "Teckning " + (S.vi + 1) + " av " + S.vn), h("div", { class: "bar" }, fill),
         own ? mid(h("div", { class: "big" }, "Du kan inte rösta på din egen."), h("span", { class: "muted" }, "Titta på tv:n och se vad de andra tycker."))
-          : h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " unpicked"),
-              style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
-        picked !== null && !own ? h("div", { class: "muted", style: "text-align:center" }, "Röst lagd.") : null);
+          : h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " dim"),
+              style: "background:" + o.c + ";color:" + o.ink, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
+        !own ? h("div", { class: "muted", style: "text-align:center" }, picked !== null ? "Du kan ändra dig tills tiden är slut." : "Välj en färg. Du kan ändra dig tills tiden är slut.") : null);
     }
     if (S.phase === "answering" && S.type !== "quiz") {
       const colors = S.type === "vote";
@@ -1653,7 +1662,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-152113";
+const BUILD = "20261212-155500";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
