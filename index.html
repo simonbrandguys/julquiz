@@ -44,6 +44,13 @@
   #stage { position: relative; z-index: 1; overflow: auto; padding: 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 0; }
   .qnum { color: var(--gold); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .95rem; }
   .qtext { font-size: clamp(1.8rem, 3.6vw, 3.2rem); text-align: center; margin: 0; white-space: pre-line; }
+  .introwrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .introwrap .qnum { font-size: 1.15rem; }
+  .introwrap .qtext { font-size: clamp(2.6rem, 6vw, 5.6rem); line-height: 1.08; max-width: 17em; text-wrap: balance; }
+  .introwrap.hasmedia .qtext { font-size: clamp(2.2rem, 4.3vw, 4rem); max-width: 22em; }
+  .introwrap .media { flex: 0 0 auto; min-height: 0; }
+  .introwrap .media video, .introwrap .media img { max-height: clamp(180px, calc(100vh - 500px), 52vh); }
+  .introwrap .art svg { height: clamp(180px, calc(100vh - 500px), 46vh); }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -1048,7 +1055,7 @@ function runHost(vault) {
     nextBtn.style.display = G.phase === "final" ? "none" : "";
     const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote";
     const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
-      isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center" }, q.hint || "") : null] : [];
+      isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || "") : null] : [];
     if (G.phase === "lobby") {
       nextBtn.textContent = "Starta quizet";
       const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.lobby, SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
@@ -1085,7 +1092,8 @@ function runHost(vault) {
       for (const v of Object.values(G.breakVotes[G.qi] || {})) addSplash(v, false, true);
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
-      setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false) || h("div", { class: "media" }));
+      const visual = (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false);
+      setStage(h("div", { class: "introwrap" + (visual ? " hasmedia" : "") }, head, visual));       // frågan stort och mitt på skärmen
     } else if (G.phase === "answering") {
       nextBtn.textContent = isDraw ? "Avsluta ritandet" : "Avsluta svarstiden";
       setStage(head, mediaBlock(G.qi, true) || artBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
@@ -1350,7 +1358,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-125826";
+const BUILD = "20261212-132000";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
