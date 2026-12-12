@@ -78,7 +78,10 @@
   .qrbox .qr { width: min(330px, 36vh); }
   .lobbycount { font-weight: 700; font-size: 1.25rem; }
   .lobby2 .hostbox { position: absolute; left: 0; bottom: 0; z-index: 3; max-width: 520px; }
-  .lobby2 .hostbox[open] { background: var(--bg); border-radius: 16px; padding: 8px 12px 12px; box-shadow: 0 8px 28px rgba(29,59,44,.12); }
+  .lobby2 .hostbox[open] { background: var(--bg); border-radius: 16px; padding: 0 12px 12px; box-shadow: 0 8px 28px rgba(29,59,44,.12); max-height: 100%; overflow: auto; max-width: 640px; }
+  .lobby2 .hostbox[open] summary { position: sticky; top: 0; background: var(--bg); padding: 12px 0 10px; z-index: 1; }
+  .lobby2 .hostbox[open] summary::after { content: "  ✕ stäng"; color: var(--gold); }
+  .lobby2 .medialist { grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: var(--tint); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
   .chip.off { opacity: .45; }
@@ -1311,6 +1314,19 @@ function runBots(code, n) {
     });
   }
 }
+
+/* ============================ Versionskontroll ============================ */
+// GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
+// som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
+const BUILD = "20261212-124206";
+(async () => {
+  if (location.protocol === "file:" || LOCAL) return;
+  try {
+    const txt = await (await fetch(baseUrl() + "?nocache=" + Date.now(), { cache: "no-store" })).text();
+    const m = txt.match(/^const BUILD\s*=\s*"([0-9-]+)"/m);
+    if (m && m[1] !== BUILD && params.get("v") !== m[1]) { params.set("v", m[1]); params.delete("nocache"); location.replace(baseUrl() + "?" + params.toString()); }
+  } catch (e) {}
+})();
 
 /* ============================ Start ============================ */
 // Lås zoomen på mobilen: ingen nyp-zoom och ingen dubbeltryckszoom, så att man inte råkar trycka fel.
