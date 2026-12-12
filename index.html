@@ -53,6 +53,30 @@
   .introwrap .art svg { height: clamp(180px, calc(100vh - 500px), 46vh); }
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(29,59,44,.45); display: flex; align-items: center; justify-content: center; }
   .restartbtn { padding: 7px 14px; font-size: .95rem; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 18px; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  .pod { width: min(26vw, 360px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .podbase { width: 100%; border-radius: 18px 18px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px;
+    font-size: 3.6rem; font-weight: 800; color: #fff; animation: podrise .9s cubic-bezier(.2, 1.2, .4, 1) both; box-shadow: inset 0 -30px 40px rgba(0,0,0,.08); }
+  .p1 .podbase { height: 30vh; background: linear-gradient(#f3cb55, #d9a520); }
+  .p2 .podbase { height: 21vh; background: linear-gradient(#d8e0e5, #a9b6be); animation-delay: .12s; }
+  .p3 .podbase { height: 14vh; background: linear-gradient(#e0a56c, #b9743a); animation-delay: .24s; }
+  @keyframes podrise { from { transform: translateY(110%); } to { transform: none; } }
+  .podwho { visibility: hidden; margin-bottom: 12px; text-align: center; max-width: 100%; display: grid; justify-items: center; gap: 4px; }
+  .pod.show .podwho { visibility: visible; animation: podslam .55s cubic-bezier(.2, 1.7, .4, 1); }
+  @keyframes podslam { from { opacity: 0; transform: translateY(-140px) scale(1.7); } to { opacity: 1; transform: none; } }
+  .podname { font-weight: 800; font-size: clamp(1.5rem, 2.5vw, 2.5rem); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 10px 24px;
+    box-shadow: 0 8px 22px rgba(29,59,44,.14); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p1 .podname { font-size: clamp(2rem, 3.6vw, 3.6rem); background: var(--gold); color: #fff; border-color: var(--gold); }
+  .podpts { font-weight: 700; color: var(--dim); font-size: 1.25rem; }
+  .podtitle { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; color: var(--brass); font-size: clamp(1.4rem, 2.4vw, 2.2rem); }
+  .crown { font-size: clamp(3rem, 6vw, 5rem); line-height: 1; animation: crownbob 1.6s ease-in-out infinite; }
+  @keyframes crownbob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+  .finalrest { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; width: min(1200px, 100%); opacity: 0; transition: opacity .9s; }
+  .finalrest.show { opacity: 1; }
+  .finalrest .rowp { font-size: 1.1rem; padding: 8px 14px; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
+  .fireworks { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -229,7 +253,7 @@ const SCORE = { base: 700, speed: 300, streak: 50 };
 // lobby går i slinga medan folk går med, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
-const VOLUME = { music: 0.45, votes: 0.5 };
+const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6 };
 const QUIZ = {
   title: "Julmästaren",
   questions: [
@@ -515,6 +539,58 @@ function playVote(v, files) {
     beep(ac, "sawtooth", 1047, 1047, t + 0.62, 0.5, 0.14, 2600);
   }
 }
+/* ---- prisutdelningen: trumslag, trumvirvel, fanfar och fyrverkeri ---- */
+function tone(ac, type, f0, f1, t0, dur, vol, cutoff) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = o; if (cutoff) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; o.connect(f); out = f; }
+  out.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+let noiseBuf = null;
+function noise(ac, t0, dur, vol, cutoff, type) {
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); src.buffer = noiseBuf; src.loop = true;
+  f.type = type || "lowpass"; f.frequency.value = cutoff || 1200;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0, Math.random()); src.stop(t0 + dur + 0.05);
+}
+const FINALE = {
+  bam() { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale; tone(ac, "sine", 160, 42, t, 0.45, 0.9 * v); noise(ac, t, 0.22, 0.5 * v, 2200); noise(ac, t, 0.7, 0.18 * v, 7000, "highpass"); },
+  roll(sec) { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale; for (let i = 0, n = Math.floor(sec / 0.055); i < n; i++) noise(ac, t + i * 0.055, 0.06, (0.08 + 0.3 * i / n) * v, 1800, "bandpass"); },
+  fanfare() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02, v = VOLUME.finale;
+    const seq = [[392, 0, .14], [392, .17, .14], [392, .34, .14], [523, .51, .45], [466, 1.0, .14], [523, 1.17, .14], [659, 1.34, .16], [784, 1.54, 1.3]];
+    for (const [f, d, len] of seq) { tone(ac, "sawtooth", f, f, t + d, len, 0.22 * v, 2600); tone(ac, "square", f * 0.75, f * 0.75, t + d, len, 0.09 * v, 1900); tone(ac, "sawtooth", f * 0.5, f * 0.5, t + d, len, 0.12 * v, 1400); }
+    tone(ac, "sawtooth", 1047, 1047, t + 1.6, 1.25, 0.14 * v, 3000); tone(ac, "sine", 80, 40, t + 1.54, 0.6, 0.8 * v); noise(ac, t + 1.54, 1.4, 0.2 * v, 8000, "highpass");
+  },
+  boom() { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale * (0.5 + Math.random() * 0.5); tone(ac, "sine", 110 + Math.random() * 40, 38, t, 0.5, 0.7 * v); noise(ac, t, 0.5 + Math.random() * 0.4, 0.45 * v, 900 + Math.random() * 900); noise(ac, t + 0.12, 0.9, 0.1 * v, 5000, "highpass"); },
+};
+function fireworks(seconds) {      // färgglada smällar och konfetti över hela skärmen; städar upp sig själv
+  const c = document.createElement("canvas"); c.className = "fireworks"; document.body.append(c);
+  const ctx = c.getContext("2d"), cols = ["#c8102e", "#e9b949", "#1f6b45", "#1f6fd1", "#7b3fc4", "#e8791c", "#ff5fa2"];
+  const size = () => { c.width = innerWidth; c.height = innerHeight; }; size(); window.addEventListener("resize", size);
+  const parts = [], conf = []; let last = performance.now(), nextBurst = 0, stopped = false; const end = last + seconds * 1000;
+  function burst() {
+    const x = c.width * (0.12 + Math.random() * 0.76), y = c.height * (0.1 + Math.random() * 0.38), col = cols[Math.floor(Math.random() * cols.length)], col2 = cols[Math.floor(Math.random() * cols.length)];
+    for (let i = 0; i < 64; i++) { const a = Math.random() * 6.283, sp = 90 + Math.random() * 380; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.55 + Math.random() * 0.55, col: i % 3 ? col : col2, r: 2.5 + Math.random() * 3 }); }
+    FINALE.boom();
+  }
+  function frame(now) {
+    if (stopped) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (now < end && now > nextBurst) { burst(); nextBurst = now + 380 + Math.random() * 620; }
+    if (now < end) for (let i = 0; i < 3; i++) conf.push({ x: Math.random() * c.width, y: -10, vx: (Math.random() - .5) * 120, vy: 110 + Math.random() * 190, rot: Math.random() * 6.3, vr: (Math.random() - .5) * 9, w: 7 + Math.random() * 7, col: cols[Math.floor(Math.random() * cols.length)] });
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= p.decay * dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += 240 * dt; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = Math.min(1, p.life * 1.4); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); }
+    for (let i = conf.length - 1; i >= 0; i--) { const q = conf[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; if (q.y > c.height + 20) { conf.splice(i, 1); continue; } ctx.globalAlpha = 0.9; ctx.fillStyle = q.col; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillRect(-q.w / 2, -q.w / 4, q.w, q.w / 2); ctx.restore(); }
+    ctx.globalAlpha = 1;
+    if (now < end || parts.length || conf.length) requestAnimationFrame(frame); else stop();
+  }
+  function stop() { if (stopped) return; stopped = true; window.removeEventListener("resize", size); c.remove(); }
+  requestAnimationFrame(frame);
+  return stop;
+}
 function splatNode(color, size) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "-110 -110 220 220"); svg.setAttribute("width", size); svg.setAttribute("height", size);
@@ -756,6 +832,7 @@ function runHost(vault) {
     const q = QUIZ.questions[G.qi], r = ranking(), kind = q ? (q.type || "quiz") : null;
     const shown = G.phase === "reveal" || G.phase === "scores";
     const s = { t: "state", phase: G.phase, qi: G.qi, no: qNo(G.qi), total: QN, players: r.length, per: {} };
+    if (G.phase === "final") s.finalDone = !!G.finalDone;
     const bv = G.phase === "breakplay" ? (G.breakVotes[G.qi] || {}) : null;
     if (q && kind === "break") { s.sub = q.sub || ""; s.prompt = q.prompt || ""; }
     if (q && G.phase !== "lobby" && G.phase !== "final") { s.q = q.q; s.double = !!q.double; s.type = kind; }
@@ -783,7 +860,36 @@ function runHost(vault) {
   }
   function pushAll() { net.broadcast(buildState()); }
 
-  function setPhase(ph) { G.phase = ph; saveNow(); stopVoteClips(); render(); pushAll(); autoplay(); updateMusic(true); }
+  let finaleTimers = [], stopFireworks = null;
+  function clearFinale() { finaleTimers.forEach(clearTimeout); finaleTimers = []; if (stopFireworks) { stopFireworks(); stopFireworks = null; } }
+  function finalView(done) {
+    const r = ranking(), top = r.slice(0, 3);
+    const pod = (place) => { const p = top[place - 1]; if (!p) return h("div", { class: "pod p" + place });
+      return h("div", { class: "pod p" + place + (done ? " show" : ""), id: "pod" + place },
+        h("div", { class: "podwho" }, place === 1 ? h("div", { class: "crown" }, "👑") : null, h("div", { class: "podname" }, p.name),
+          place === 1 ? h("div", { class: "podtitle" }, "Julmästaren") : null, h("div", { class: "podpts" }, p.score + " p")),
+        h("div", { class: "podbase" }, h("span", {}, place))); };
+    if (!r.length) return [h("h1", { class: "qtext" }, "Slutresultat"), h("p", { class: "muted" }, "Inga spelare var med.")];
+    return [h("h1", { class: "bigword festive", id: "finaltitle", style: "font-size:clamp(2.4rem,5vw,4.4rem)" }, done ? top[0].name + " är Julmästaren!" : "Prisutdelning"),
+      h("div", { class: "podium" }, pod(2), pod(1), pod(3)),
+      r.length > 3 ? h("div", { class: "finalrest" + (done ? " show" : ""), id: "finalrest" }, r.slice(3).map((p, i) => h("div", { class: "rowp" }, h("span", { class: "pos" }, i + 4), h("span", {}, p.name), h("span", { class: "pts" }, p.score)))) : null,
+      h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn ghost", onclick: () => { clearFinale(); G.finalDone = false; saveNow(); render(); pushAll(); updateMusic(false); } }, "Visa prisutdelningen igen"))];
+  }
+  function runFinale() {       // trea, tvåa, trumvirvel, etta med fanfar och fyrverkeri
+    clearFinale();
+    const n = ranking().length, at = (ms, fn) => finaleTimers.push(setTimeout(fn, ms));
+    const show = (place) => { const el = document.getElementById("pod" + place); if (el) el.classList.add("show"); stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); };
+    let t = 1600;
+    if (n >= 3) { at(t, () => { show(3); FINALE.bam(); }); t += 2600; }
+    if (n >= 2) { at(t, () => { show(2); FINALE.bam(); }); t += 1400; }
+    at(t, () => { const ti = document.getElementById("finaltitle"); if (ti) ti.textContent = "Och julmästaren är…"; FINALE.roll(2.6); }); t += 2700;
+    at(t, () => {
+      show(1); FINALE.bam(); FINALE.fanfare(); stopFireworks = fireworks(14);
+      const ti = document.getElementById("finaltitle"), w = ranking()[0]; if (ti && w) ti.textContent = w.name + " är Julmästaren!";
+    }); t += 3600;
+    at(t, () => { const rest = document.getElementById("finalrest"); if (rest) rest.classList.add("show"); G.finalDone = true; saveNow(); pushAll(); updateMusic(false); });
+  }
+  function setPhase(ph) { if (G.phase === "final" || ph === "final") { clearFinale(); G.finalDone = false; } G.phase = ph; saveNow(); stopVoteClips(); render(); pushAll(); autoplay(); updateMusic(true); }
   let musicEl = null, musicName = null;
   function updateMusic(phaseStart) {      // bakgrundsmusik: bara i omgångar utan film
     const q = QUIZ.questions[G.qi]; let want = null;
@@ -791,6 +897,7 @@ function runHost(vault) {
     if (q && !isBreak(q) && !film) { if (G.phase === "intro") want = SOUNDS.intro; else if (G.phase === "answering") want = SOUNDS.answer; }
     if (q && G.phase === "voting") want = SOUNDS.intro;
     if (G.phase === "lobby" && lobbyMusic) want = SOUNDS.lobby;
+    if (G.phase === "final" && G.finalDone) want = SOUNDS.lobby;            // temat spelas när vinnaren är utropad
     const restart = phaseStart && G.phase === "voting";            // börja om för varje ny teckning
     if (want === musicName && musicEl && !restart) { showMusicBtn(); return; }
     if (musicEl) { try { musicEl.pause(); } catch (e) {} musicEl = null; }
@@ -913,7 +1020,7 @@ function runHost(vault) {
     askConfirm("Nollställa spelet? Alla poäng och spelare tas bort, och spelkoden byts.", () => { resetting = true; clearTimeout(saveT); store.del("julquiz-host"); location.reload(); });
   }
   function restartGame() {      // tillbaka till lobbyn: samma kod och samma spelare, men alla poäng och svar nollställs
-    clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false;
+    clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false; clearFinale();
     for (const node of Object.values(mediaNodes)) { try { if (node.pause) { node.pause(); node._limit = null; } } catch (e) {} }
     for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
     for (const p of Object.values(G.players)) { p.score = 0; p.answers = {}; p.streak = 0; }
@@ -1154,8 +1261,8 @@ function runHost(vault) {
       nextBtn.textContent = "Nästa fråga";
       setStage(h("h1", { class: "qtext" }, "Topplista"), board(5));
     } else if (G.phase === "final") {
-      setStage(h("h1", { class: "qtext", style: "color:var(--gold)" }, "Slutresultat"), board(),
-        h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ och spela igen"));
+      setStage(finalView(!!G.finalDone));
+      if (!G.finalDone) runFinale();
     }
     tick();
   }
@@ -1343,6 +1450,8 @@ function runPlayer(code) {
           i === S.correct ? h("span", { class: "tag" }, "Rätt svar") : (i === r.choice ? h("span", { class: "tag" }, "Ditt svar") : null)))) : null,
         h("span", { class: "muted", style: "text-align:center" }, "Plats " + S.rank + " av " + S.players));
     }
+    if (S.phase === "final" && !S.finalDone) return wrap(mid(h("div", { style: "font-size:4rem" }, "🥁"), h("div", { class: "big" }, "Prisutdelning!"), h("span", { class: "muted" }, "Titta på tv:n…")));
+    if (S.phase === "final" && S.rank === 1) return wrap(mid(h("div", { style: "font-size:5rem;line-height:1" }, "👑"), h("div", { class: "verdict", style: "color:var(--gold)" }, "Du är Julmästaren!"), h("div", { class: "big" }, S.score + " poäng"), boardRows()));
     if (S.phase === "final") return wrap(mid(h("span", { class: "muted" }, "Slutresultat"), h("div", { class: "big", style: "font-size:3rem;color:var(--gold)" }, "Plats " + S.rank), h("div", { class: "big" }, S.score + " poäng"), boardRows()));
   }
   if (name) start(); else askName();
@@ -1390,7 +1499,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-133247";
+const BUILD = "20261212-141520";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
