@@ -80,6 +80,18 @@
   .media audio { width: min(520px, 80%); }
   .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
   .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
+  .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+  .snowball { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; will-change: transform;
+    background: radial-gradient(circle at 35% 30%, #fff 0 34%, #e6f1f7 62%, #bfd3df 100%); box-shadow: 0 0 0 2px #a9c0ce, 0 8px 16px rgba(40,70,90,.35); }
+  .snowsplat { position: absolute; transform: translate(-50%, -50%); transition: opacity 1.4s, margin-top 1.4s; text-align: center; }
+  .snowsplat svg { display: block; filter: drop-shadow(0 0 2px #8fa9b9) drop-shadow(0 4px 5px rgba(50,80,100,.35)); }
+  .snowsplat.pop svg { animation: bubpop .28s cubic-bezier(.2, 1.9, .4, 1); }
+  .snowsplat span { display: block; margin-top: -6px; font-size: .95rem; font-weight: 700; color: #5f7f92; }
+  .snowsplat.melt { opacity: 0; margin-top: 46px; }
+  .snowbtn { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 3px solid #c3d6e2; box-shadow: 0 8px 0 #c3d6e2, 0 14px 24px rgba(40,70,90,.18);
+    display: grid; place-items: center; align-content: center; gap: 4px; font-weight: 800; color: #4d6c7e; font-size: .95rem; transition: transform .08s, box-shadow .08s; }
+  .snowbtn:active, .snowbtn.thrown { transform: translateY(7px); box-shadow: 0 1px 0 #c3d6e2, 0 4px 10px rgba(40,70,90,.18); }
+  .snowbtn svg { width: 70px; height: 70px; }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -257,7 +269,7 @@ const SCORE = { base: 700, speed: 300, streak: 50 };
 // lobby (temat) går i slinga medan folk går med och spelas vid facit och topplista, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
-const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6 };
+const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
 const QUIZ = {
   title: "Julmästaren",
   questions: [
@@ -603,6 +615,22 @@ const FINALE = {
   },
   boom() { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale * (0.5 + Math.random() * 0.5); tone(ac, "sine", 110 + Math.random() * 40, 38, t, 0.5, 0.7 * v); noise(ac, t, 0.5 + Math.random() * 0.4, 0.45 * v, 900 + Math.random() * 900); noise(ac, t + 0.12, 0.9, 0.1 * v, 5000, "highpass"); },
 };
+const SNOWFX = {      // snöbollskrig i lobbyn: sus när bollen kastas, duns när den träffar
+  toss() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
+    if (!noiseBuf) noise(ac, t, 0.01, 0.0001, 100);
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; src.loop = true;
+    f.type = "bandpass"; f.Q.value = 1.4; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + 0.4);
+    if (window.__audioLog) window.__audioLog.push("snö: kast");
+  },
+  hit() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
+    tone(ac, "sine", 170 + Math.random() * 40, 52, t, 0.16, 0.9 * v); noise(ac, t, 0.2, 0.6 * v, 1100); noise(ac, t, 0.09, 0.22 * v, 3200, "highpass");
+    if (window.__audioLog) window.__audioLog.push("snö: träff");
+  },
+};
 function fireworks(seconds) {      // färgglada smällar och konfetti över hela skärmen; städar upp sig själv
   const c = document.createElement("canvas"); c.className = "fireworks"; document.body.append(c);
   const ctx = c.getContext("2d"), cols = ["#c8102e", "#e9b949", "#1f6b45", "#1f6fd1", "#7b3fc4", "#e8791c", "#ff5fa2"];
@@ -823,6 +851,7 @@ function runHost(vault) {
         pidOf[cid] = m.pid; connOf[m.pid] = cid; refreshPlayers();
       }
       if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
+      if (m.t === "snow") { const pid = pidOf[cid]; if (pid && G.players[pid]) throwSnowball(pid); return; }
       if (m.t === "rename") {            // namnbyte går bara innan spelet har startat; annars behålls det gamla namnet
         const pid = pidOf[cid], nm = clipName(m.name);
         if (pid && G.players[pid]) { if (G.phase === "lobby" && nm) { G.players[pid].name = nm; save(); refreshPlayers(); } net.send(cid, buildState()); }
@@ -1174,6 +1203,7 @@ function runHost(vault) {
         for (let k = 0; k < 60; k++) { b.x = Math.random() * Math.max(1, W - b.w); b.y = Math.random() * Math.max(1, H - b.h); if (!obstacles.some((r) => hits(b, r))) break; }
         const a = Math.random() * 6.283, sp = still ? 0 : 24 + Math.random() * 26; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
       }
+      const spd = Math.hypot(b.vx, b.vy); if (spd > 55) { b.vx *= 0.975; b.vy *= 0.975; }      // knuffade bubblor lugnar ner sig igen
       b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } else if (b.x + b.w > W) { b.x = W - b.w; b.vx = -Math.abs(b.vx); }
       if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } else if (b.y + b.h > H) { b.y = H - b.h; b.vy = -Math.abs(b.vy); }
@@ -1192,6 +1222,37 @@ function runHost(vault) {
     }
     for (const b of list) b.el.style.transform = "translate(" + b.x.toFixed(1) + "px," + b.y.toFixed(1) + "px)";
     bubbleRaf = requestAnimationFrame(stepBubbles);
+  }
+  /* ---- lobbyn: snöbollar från mobilerna ---- */
+  const snowLayer = h("div", { class: "snowfx" }), lastSnow = {};
+  function throwSnowball(pid) {
+    const now = Date.now(), box = stage.querySelector(".lobby2");
+    if (G.phase !== "lobby" || !box || now - (lastSnow[pid] || 0) < 300) return;
+    lastSnow[pid] = now;
+    const W = box.clientWidth, H = box.clientHeight, o = box.getBoundingClientRect(), qr = box.querySelector(".qrbox").getBoundingClientRect();
+    let tx = 0, ty = 0;
+    for (let k = 0; k < 40; k++) {          // träffpunkt var som helst utom över QR-koden
+      tx = 70 + Math.random() * (W - 140); ty = 60 + Math.random() * (H - 150);
+      if (!(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
+    }
+    const sx = W * (0.1 + Math.random() * 0.8), sy = H + 70, mx = (sx + tx) / 2, my = Math.min(ty, H * 0.5) - 60 - Math.random() * 120;
+    const ball = h("div", { class: "snowball" }); snowLayer.append(ball); SNOWFX.toss();
+    const land = () => {
+      ball.remove(); if (G.phase !== "lobby") return;
+      SNOWFX.hit();
+      const sp = h("div", { class: "snowsplat pop" }, splatNode("#ffffff", 100 + Math.random() * 70), h("span", {}, G.players[pid] ? G.players[pid].name : ""));
+      sp.style.left = tx + "px"; sp.style.top = ty + "px"; snowLayer.append(sp);
+      setTimeout(() => sp.classList.add("melt"), 3200); setTimeout(() => sp.remove(), 4800);
+      while (snowLayer.children.length > 40) snowLayer.firstChild.remove();
+      for (const b of Object.values(bubbles)) {      // namnbubblor i närheten får en knuff
+        if (b.x === null) continue; const dx = b.x + b.w / 2 - tx, dy = b.y + b.h / 2 - ty, d = Math.hypot(dx, dy) || 1;
+        if (d < 260) { const k = 230 * (1 - d / 260); b.vx += dx / d * k; b.vy += dy / d * k; }
+      }
+    };
+    if (!ball.animate) { ball.style.transform = "translate(" + tx + "px," + ty + "px)"; setTimeout(land, 300); return; }
+    ball.animate([{ transform: "translate(" + sx + "px," + sy + "px) scale(2.6) rotate(0deg)" },
+      { transform: "translate(" + mx + "px," + my + "px) scale(1.6) rotate(220deg)", offset: 0.55 },
+      { transform: "translate(" + tx + "px," + ty + "px) scale(0.75) rotate(400deg)" }], { duration: 520 + Math.random() * 160, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" }).onfinish = land;
   }
   /* ---- rendering ---- */
   function answersGrid(q, reveal) {
@@ -1253,7 +1314,7 @@ function runHost(vault) {
       const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.lobby, SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
       syncBubbles();
       const count = Object.keys(G.players).length, addr = baseUrl().replace(/^https?:\/\//, "").replace(/\/$/, "");
-      setStage(h("div", { class: "lobby2" }, bubbleLayer,
+      setStage(h("div", { class: "lobby2" }, bubbleLayer, snowLayer,
         h("div", { class: "qrbox" },
           h("h1", { class: "festive", style: "margin:0;font-size:3rem;color:var(--gold)" }, "Skanna och gå med"),
           qrNode(),
@@ -1413,6 +1474,13 @@ function runPlayer(code) {
     if (picked !== null || !S || S.phase !== "answering") return;
     picked = i; net.send({ t: "answer", pid, qi: S.qi, choice: i }); render();
   }
+  let lastThrow = 0;
+  function throwSnow(btn) {       // snöboll på tv:n medan man väntar i lobbyn
+    const now = Date.now(); if (now - lastThrow < 400 || !S || S.phase !== "lobby") return; lastThrow = now;
+    net.send({ t: "snow", pid });
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    btn.classList.add("thrown"); setTimeout(() => btn.classList.remove("thrown"), 160);
+  }
   function vote(v) {
     if (picked !== null || !S) return;
     if (S.phase === "breakplay") { picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: -1, v }); render(); return; }
@@ -1434,6 +1502,8 @@ function runPlayer(code) {
       inp.focus(); return;
     }
     if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("div", { class: "big", style: "color:var(--gold)" }, name), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart."),
+      (() => { const b = h("button", { class: "snowbtn", "aria-label": "Kasta snöboll" }); b.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="sb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e6f1f7"/><stop offset="1" stop-color="#b9cfdc"/></radialGradient></defs><circle cx="40" cy="42" r="30" fill="url(#sb)" stroke="#a9c0ce" stroke-width="2.5"/><path d="M22 34a20 20 0 0 1 14-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="52" r="3" fill="#c9dbe6"/><circle cx="34" cy="58" r="2.2" fill="#c9dbe6"/></svg>';
+        b.append(h("span", {}, "Kasta snöboll")); b.addEventListener("click", () => throwSnow(b)); return b; })(),
       h("button", { class: "btn ghost", onclick: () => { editing = true; render(); } }, "Byt namn")));
     if (S.phase === "intro" && S.type !== "break") return wrap(mid(h("span", { class: "muted" }, "Fråga " + S.no + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
     if (S.phase === "intro" && S.type === "break") return wrap(mid(h("span", { class: "muted" }, "Paus"), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, S.sub || "")));
@@ -1558,7 +1628,10 @@ function runBots(code, n) {
         if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(true) }); } return; }
         if (m.t !== "state" || !m.per) return;
         const me = m.per[pid]; if (!me) return net.send({ t: "join", pid, name });
-        if (m.phase === "lobby") { for (const k of Object.keys(planned)) delete planned[k]; for (const k of Object.keys(sent)) delete sent[k]; }
+        if (m.phase === "lobby") {
+          for (const k of Object.keys(planned)) delete planned[k]; for (const k of Object.keys(sent)) delete sent[k];
+          for (let k = 0; k < 2; k++) setTimeout(() => net.send({ t: "snow", pid }), 1500 + Math.random() * 9000);
+        }
         if (m.phase === "answering" && me.answered === null) {
           if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
           else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
@@ -1573,7 +1646,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-151329";
+const BUILD = "20261212-151633";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
