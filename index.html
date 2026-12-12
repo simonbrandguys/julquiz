@@ -51,6 +51,8 @@
   .introwrap .media { flex: 0 0 auto; min-height: 0; }
   .introwrap .media video, .introwrap .media img { max-height: clamp(180px, calc(100vh - 500px), 52vh); }
   .introwrap .art svg { height: clamp(180px, calc(100vh - 500px), 46vh); }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(29,59,44,.45); display: flex; align-items: center; justify-content: center; }
+  .restartbtn { padding: 7px 14px; font-size: .95rem; }
   .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
   .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
   .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
@@ -231,6 +233,9 @@ const VOLUME = { music: 0.45, votes: 0.5 };
 const QUIZ = {
   title: "Julmästaren",
   questions: [
+    { q: "När började Kalle Ankas Jul sändas i Sverige?", time: 20,
+      a: ["1965", "1960", "1957", "1955"], correct: 1,
+      media: { type: "image", file: "kalleanka.jpg" } },
     { q: "Vad kommer personen i filmen säga härnäst?", time: 20,
       a: ["En sån färg är väldigt najs", "En sån färg skulle man ha", "Den färgen var ju inte snygg", "Vad kostar en sån där färg?"], correct: 1,
       media: { type: "video", file: "reel1.mp4", revealFile: "reel2.mp4", autoplay: "intro" } },
@@ -586,6 +591,20 @@ function playerTransport(code, cb) {
   return { send };
 }
 
+/* ============================ Bekräftelseruta ============================ */
+let modalOpen = false;
+function askConfirm(text, onYes) {
+  if (modalOpen) return; modalOpen = true;
+  const close = () => { modalOpen = false; box.remove(); document.removeEventListener("keydown", onKey, true); };
+  const no = h("button", { class: "btn ghost", onclick: () => close() }, "Nej");
+  const yes = h("button", { class: "btn", onclick: () => { close(); onYes(); } }, "Ja");
+  const box = h("div", { class: "modal" }, h("div", { class: "card", style: "width:min(460px,90vw);text-align:center;gap:20px" },
+    h("div", { class: "big" }, text), h("div", { style: "display:flex;gap:12px;justify-content:center" }, yes, no)));
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  document.body.append(box); no.focus();
+}
+
 /* ============================ Startsida ============================ */
 function runLanding() {
   const code = h("input", { type: "text", placeholder: "Spelkod, t.ex. ABCD", maxlength: "4", autocapitalize: "characters", autocomplete: "off" });
@@ -657,6 +676,7 @@ function runHost(vault) {
   const prog = h("span", { class: "muted" });
   const status = h("span", { class: "muted" });
   const nextBtn = h("button", { class: "btn", onclick: () => next() }, "Nästa");
+  const restartBtn = h("button", { class: "btn ghost restartbtn", onclick: () => askConfirm("Vill du verkligen börja om?", restartGame) }, "Börja om");
   let lobbyMusic = true;          // temamusiken i lobbyn; stängs av och sätts på med knappen i sidfoten
   const musicBtn = h("button", { class: "btn ghost musicbtn", onclick: () => {
     lobbyMusic = !(musicEl && !musicEl.paused);
@@ -673,11 +693,11 @@ function runHost(vault) {
     orn("left", 28, 30, "#c8102e"), orn("left", 78, 74, "#1f6b45"), orn("left", 128, 46, "#c9a24a"),
     orn("right", 28, 46, "#1f6b45"), orn("right", 78, 74, "#c8102e"), orn("right", 128, 30, "#c9a24a"),
     h("header", {}, h("span", { class: "brand" }, QUIZ.title), prog, h("span", { class: "sp" }),
-      h("span", { class: "join" }, baseUrl().replace(/^https?:\/\//, "") + " · kod ", h("b", {}, G.code))),
+      h("span", { class: "join" }, baseUrl().replace(/^https?:\/\//, "") + " · kod ", h("b", {}, G.code)), restartBtn),
     stage,
     h("footer", {}, status, musicBtn, h("span", { class: "sp" }), nextBtn)));
   document.addEventListener("keydown", (e) => {
-    if ((e.key === " " || e.key === "ArrowRight") && !/INPUT|TEXTAREA|BUTTON|VIDEO|AUDIO/.test(e.target.tagName)) { e.preventDefault(); next(); }
+    if ((e.key === " " || e.key === "ArrowRight") && !modalOpen && !/INPUT|TEXTAREA|BUTTON|VIDEO|AUDIO/.test(e.target.tagName)) { e.preventDefault(); next(); }
   });
 
   const net = hostTransport(G.code, {
@@ -890,8 +910,15 @@ function runHost(vault) {
     return [h("h1", { class: "bigword festive" }, "Vinnare"), card(list[0], true), list.length > 1 ? h("div", { class: "gallery" }, list.slice(1).map((x) => card(x, false))) : null];
   }
   function resetGame() {
-    if (!confirm("Nollställa spelet? Alla poäng och spelare tas bort.")) return;
-    resetting = true; clearTimeout(saveT); store.del("julquiz-host"); location.reload();
+    askConfirm("Nollställa spelet? Alla poäng och spelare tas bort, och spelkoden byts.", () => { resetting = true; clearTimeout(saveT); store.del("julquiz-host"); location.reload(); });
+  }
+  function restartGame() {      // tillbaka till lobbyn: samma kod och samma spelare, men alla poäng och svar nollställs
+    clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false;
+    for (const node of Object.values(mediaNodes)) { try { if (node.pause) { node.pause(); node._limit = null; } } catch (e) {} }
+    for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
+    for (const p of Object.values(G.players)) { p.score = 0; p.answers = {}; p.streak = 0; }
+    G.qi = -1; G.vi = 0; G.step = 0; G.order = []; G.breakVotes = {}; G.startedAt = 0;
+    setPhase("lobby");
   }
 
   /* ---- media (ligger bara på värdens dator) ---- */
@@ -1055,6 +1082,7 @@ function runHost(vault) {
     const q = QUIZ.questions[G.qi];
     prog.textContent = q && G.phase !== "final" ? (isBreak(q) ? "Paus" : "Fråga " + qNo(G.qi) + " av " + QN) : "";
     nextBtn.style.display = G.phase === "final" ? "none" : "";
+    restartBtn.style.display = G.phase === "lobby" ? "none" : "";
     const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote";
     const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
       isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || "") : null] : [];
@@ -1203,6 +1231,7 @@ function runPlayer(code) {
         const key = st.phase + "/" + st.qi + "/" + (st.vi === undefined ? "" : st.vi);
         if (key !== lastKey) { picked = null; lastKey = key; }
         if (st.answered !== null && st.answered !== undefined) picked = st.answered;
+        if (st.phase === "lobby") { drawQi = -1; strokes = []; sent = false; }           // spelet har börjat om
         if (st.type !== "quiz" && st.phase === "answering" && drawQi !== st.qi) { drawQi = st.qi; strokes = []; sent = false; tool = 0; color = 0; }
         S = st; render();
       },
@@ -1346,6 +1375,7 @@ function runBots(code, n) {
         if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(true) }); } return; }
         if (m.t !== "state" || !m.per) return;
         const me = m.per[pid]; if (!me) return net.send({ t: "join", pid, name });
+        if (m.phase === "lobby") { for (const k of Object.keys(planned)) delete planned[k]; for (const k of Object.keys(sent)) delete sent[k]; }
         if (m.phase === "answering" && me.answered === null) {
           if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
           else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
@@ -1360,7 +1390,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-132415";
+const BUILD = "20261212-133247";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
