@@ -81,16 +81,12 @@
   .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
   .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
   .tomtes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-  .tomte { position: absolute; width: clamp(84px, 7.4vw, 132px); transform: translate(-50%, -50%); }
+  .tomte { position: absolute; width: clamp(84px, 7.4vw, 132px); transform: translate(-50%, -50%); transition: left .5s cubic-bezier(.3, 1.5, .5, 1), top .5s cubic-bezier(.3, 1.5, .5, 1); }
   .tomte svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
   .tomte .eyes2 { opacity: 0; }
   .tomte.hit svg { animation: tomtehit .65s; }
   .tomte.hit .eyes1 { opacity: 0; } .tomte.hit .eyes2 { opacity: 1; }
   @keyframes tomtehit { 15% { transform: rotate(-14deg) scale(1.07, .86); } 45% { transform: rotate(10deg) scale(.95, 1.06); } 75% { transform: rotate(-4deg); } }
-  .tomtesay { position: absolute; z-index: 3; transform: translate(-50%, -100%); background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 6px 14px;
-    font-weight: 800; font-size: 1.3rem; white-space: nowrap; animation: saypop .2s cubic-bezier(.2, 1.8, .4, 1); box-shadow: 0 6px 14px rgba(29,59,44,.18); }
-  .tomtesay::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--ink); }
-  @keyframes saypop { from { transform: translate(-50%, -80%) scale(0); } to { transform: translate(-50%, -100%) scale(1); } }
   @media (max-width: 1100px) { .tomte:nth-child(n+4) { display: none; } }
   .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; }
   .snowball { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; will-change: transform;
@@ -288,7 +284,6 @@ const VOTE_SECONDS = 10;
 // Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
 const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
-const TOMTE_VOICE = true;      // false = tomtarna brummar bara, utan datorns talröst
 const QUIZ = {
   title: "Julmästaren",
   questions: [
@@ -579,7 +574,6 @@ const TOMTE_SVG = `<svg viewBox="0 0 120 150" aria-hidden="true">
   <path d="M36 44C40 13 67 3 93 22C79 22 80 36 84 44Z" fill="#c8102e"/>
   <rect x="32" y="38" width="56" height="12" rx="6" fill="#fffdf7"/><circle cx="95" cy="22" r="8.5" fill="#fffdf7"/>
 </svg>`;
-const TOMTE_LINES = ["Aj!", "Ouch!", "Ho ho ho!", "Oj oj!", "Hörru!", "Mitt skägg!", "Aj aj aj!", "Ho ho… aj!"];
 
 /* ============================ Ljud och färgskvättar (värden) ============================ */
 let AC = null;
@@ -666,18 +660,6 @@ const SNOWFX = {      // snöbollskrig i lobbyn: sus när bollen kastas, duns n�
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
     src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + 0.4);
     if (window.__audioLog) window.__audioLog.push("snö: kast");
-  },
-  ouch(text) {        // tomten säger sin replik med datorns talröst (mörk och lite långsam); annars ett brummande "ho ho"
-    if (window.__audioLog) window.__audioLog.push("tomte: " + text);
-    try {
-      const sy = window.speechSynthesis;
-      if (TOMTE_VOICE && sy && window.SpeechSynthesisUtterance && !sy.speaking && !sy.pending) {
-        const u = new SpeechSynthesisUtterance(text.replace("Ouch", "Aotch").replace("…", ",")); u.lang = "sv-SE"; u.pitch = 0.25 + Math.random() * 0.45; u.rate = 0.95; u.volume = Math.min(1, VOLUME.snow + 0.3);
-        sy.speak(u); return;
-      }
-    } catch (e) {}
-    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02, v = VOLUME.snow, n = /ho/i.test(text) ? 3 : 1;
-    for (let i = 0; i < n; i++) tone(ac, "sawtooth", 165 - i * 12, 120 - i * 10, t + i * 0.2, 0.17, 0.5 * v, 650);
   },
   hit() {
     const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
@@ -1288,15 +1270,12 @@ function runHost(vault) {
   /* ---- lobbyn: snöbollar från mobilerna ---- */
   const snowLayer = h("div", { class: "snowfx" }), lastSnow = {}, SNOW_PHASES = ["lobby", "scores", "final"];
   const tomteLayer = h("div", { class: "tomtes" }, [[11, 36], [89, 38], [27, 79], [80, 80]].map(([x, y]) => {
-    const el = h("div", { class: "tomte", style: "left:" + x + "%;top:" + y + "%" }); el.innerHTML = TOMTE_SVG; return el; }));
-  function tomteOuch(el) {       // tomten rycker till, blundar hårt och säger något i en pratbubbla ovanför snöfläckarna
-    const line = TOMTE_LINES[Math.floor(Math.random() * TOMTE_LINES.length)], r = el.getBoundingClientRect(), o = stage.getBoundingClientRect();
+    const el = h("div", { class: "tomte", style: "left:" + x + "%;top:" + y + "%" }); el._home = [x, y]; el.innerHTML = TOMTE_SVG; return el; }));
+  function tomteOuch(el) {       // tomten rycker till, blundar hårt och tar ett litet kliv åt sidan (aldrig långt från sin plats). Inget eget ljud.
     el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
-    if (el._say) el._say.remove();
-    const say = el._say = h("div", { class: "tomtesay" }, line);
-    say.style.left = (r.left - o.left + r.width / 2) + "px"; say.style.top = (r.top - o.top - 4) + "px"; snowLayer.append(say);
-    SNOWFX.ouch(line);
-    clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove("hit"); say.remove(); }, 1400);
+    const [hx, hy] = el._home, a = Math.random() * Math.PI * 2;
+    el.style.left = (hx + Math.cos(a) * 2.2).toFixed(2) + "%"; el.style.top = (hy + Math.sin(a) * 2.6).toFixed(2) + "%";
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("hit"), 700);
   }
   function throwSnowball(pid) {      // tillåtet i lobbyn, vid topplistan och under prisutdelningen
     const now = Date.now(), box = stage;
@@ -1741,7 +1720,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-162132";
+const BUILD = "20261212-162531";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
