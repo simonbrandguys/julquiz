@@ -104,9 +104,11 @@
   .dcanvas.vote { height: 54vh; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
   .votestage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   .splashes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .splat { position: absolute; transform: translate(-50%, -50%); }
+  .splat { position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 3px rgba(29,59,44,.28)); }
   .splat.pop { animation: pop .5s cubic-bezier(.2, 1.7, .4, 1); }
   @keyframes pop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+  .breakclip { max-height: 58vh; max-width: 60vw; border-radius: 14px; background: #000; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
+  .probadge { background: var(--brass); color: #fff; font-weight: 800; letter-spacing: .14em; padding: 6px 16px; border-radius: 999px; font-size: 1.1rem; }
   .votecard { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; color: var(--dim); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -167,6 +169,8 @@
             showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
             autoplay: "intro" startar klippet när frågan visas; sista bildrutan står kvar under svarstiden
             autoplay: true    startar klippet när svarstiden börjar
+   type: "break" är en paus utan poäng: först en skylt (q och sub), sedan spelas klippet medan alla
+            tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
    art:     valfritt, för frågor utan media: en inbyggd illustration ("gift", "calendar", "snowman", "nativity")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
@@ -194,6 +198,8 @@ const QUIZ = {
       media: { type: "image", file: "grabben.jpg" } },
     { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Den ofrivillige tomten", "Tidstjuven", "Lasertomten", "Snödrömmar"], correct: 0 },
+    { type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
+      media: { type: "video", file: "dikt.mp4" } },
     { type: "draw", q: "Rita den mest proportionerliga snögubben", time: 30, art: "snowman",
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
     { q: "Vem gömmer sig i snögubben?", time: 20,
@@ -219,6 +225,9 @@ const QUIZ = {
 /* ============================ Hjälpfunktioner ============================ */
 const SHAPES = ["▲", "◆", "●", "■"];
 const N = QUIZ.questions.length;
+const isBreak = (q) => !!q && q.type === "break";
+const QN = QUIZ.questions.filter((q) => !isBreak(q)).length;          // antal riktiga frågor (pauser räknas inte)
+function qNo(qi) { let n = 0; for (let i = 0; i <= qi && i < N; i++) if (!isBreak(QUIZ.questions[i])) n++; return n; }
 const params = new URLSearchParams(location.search);
 const LOCAL = params.has("lokal");            // testläge: flikar i samma webbläsare, inget nätverk
 const app = document.getElementById("app");
@@ -569,7 +578,8 @@ async function startHost() {
 /* ============================ Värd ============================ */
 function runHost(vault) {
   let G = store.get("julquiz-host");
-  if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0 };
+  if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0, breakVotes: {} };
+  if (!G.breakVotes) G.breakVotes = {};
   if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
   let saveT = null;
   let resetting = false;
@@ -632,6 +642,11 @@ function runHost(vault) {
         if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
       } else if (m.t === "vote") {
         const pid = pidOf[cid];
+        if (pid && G.players[pid] && G.phase === "breakplay" && m.qi === G.qi && [1, 2, 3, 4, 5, 6].includes(m.v)) {   // paus: tyck till, inga poäng
+          const bv = G.breakVotes[G.qi] || (G.breakVotes[G.qi] = {});
+          if (bv[pid] === undefined) { bv[pid] = m.v; save(); net.send(cid, buildState()); addSplash(m.v, true, true); tick(); }
+          return;
+        }
         if (!pid || !G.players[pid] || G.phase !== "voting" || m.qi !== G.qi || m.vi !== G.vi || ![1, 2, 3, 4, 5, 6].includes(m.v)) return;
         const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
         if (pid === artist || an.votes[pid] !== undefined) return;
@@ -650,7 +665,9 @@ function runHost(vault) {
   function buildState() {     // ett och samma meddelande till alla; varje spelare läser sin egen rad i per
     const q = QUIZ.questions[G.qi], r = ranking(), kind = q ? (q.type || "quiz") : null;
     const shown = G.phase === "reveal" || G.phase === "scores";
-    const s = { t: "state", phase: G.phase, qi: G.qi, total: N, players: r.length, per: {} };
+    const s = { t: "state", phase: G.phase, qi: G.qi, no: qNo(G.qi), total: QN, players: r.length, per: {} };
+    const bv = G.phase === "breakplay" ? (G.breakVotes[G.qi] || {}) : null;
+    if (q && kind === "break") { s.sub = q.sub || ""; s.prompt = q.prompt || ""; }
     if (q && G.phase !== "lobby" && G.phase !== "final") { s.q = q.q; s.double = !!q.double; s.type = kind; }
     if (q && G.phase === "answering") {
       s.time = q.time * 1000; s.remaining = G.startedAt + q.time * 1000 - Date.now();
@@ -663,6 +680,7 @@ function runHost(vault) {
       const p = G.players[x.pid], an = q ? p.answers[G.qi] : null, o = { score: p.score, rank: i + 1 };
       if (G.phase === "answering") o.answered = an ? (kind === "quiz" ? an.choice : true) : null;
       if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
+      if (bv) o.answered = bv[x.pid] !== undefined ? bv[x.pid] : null;
       if (q && shown) {
         if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
         else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
@@ -678,13 +696,17 @@ function runHost(vault) {
   function autoplay() {      // klipp som ska starta av sig själva när en fas börjar
     const q = QUIZ.questions[G.qi], m = q && q.media; if (!m || m.type === "image") return;
     let node = null, from = m.start, to = m.stopAt;
-    if (G.phase === "intro" && m.autoplay === "intro" && m.showAt !== "answer") node = mediaNode(G.qi);
+    if (G.phase === "breakplay") node = mediaNode(G.qi);
+    else if (isBreak(q)) return;
+    else if (G.phase === "intro" && m.autoplay === "intro" && m.showAt !== "answer") node = mediaNode(G.qi);
     else if (G.phase === "answering" && (m.autoplay === true || m.autoplay === "answer")) node = mediaNode(G.qi);
     else if (G.phase === "reveal" && m.revealFile) { node = mediaNode(G.qi, true); from = 0; to = null; const main = mediaNode(G.qi); if (main && main.pause) main.pause(); }
     if (node && node.play) playSpan(node, from, to);
   }
   function next() {
     if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
+    else if (G.phase === "intro" && isBreak(QUIZ.questions[G.qi])) setPhase("breakplay");
+    else if (G.phase === "breakplay") { if (G.qi === N - 1) setPhase("final"); else { G.qi++; setPhase("intro"); } }
     else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering");
     }
     else if (G.phase === "answering") endQuestion();
@@ -760,10 +782,11 @@ function runHost(vault) {
     return (G.order || []).map((pid) => ({ name: G.players[pid].name, an: G.players[pid].answers[G.qi] }))
       .filter((x) => x.an && x.an.place).sort((a, b) => a.an.place - b.an.place || b.an.sum - a.an.sum);
   }
-  function addSplash(v, live) {
+  function addSplash(v, live, wide) {
     const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return;
     const node = h("div", { class: "splat" + (live ? " pop" : "") }, splatNode(o.c, 110 + Math.random() * 90));
-    const side = Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28;
+    const side = wide ? (Math.random() < 0.5 ? 3 + Math.random() * 15 : 82 + Math.random() * 15)      // bredvid ett brett klipp
+      : (Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28);
     node.style.left = side + "%"; node.style.top = (10 + Math.random() * 80) + "%";
     splashLayer.append(node);
     if (live) playVote(v);
@@ -884,10 +907,10 @@ function runHost(vault) {
   function render() {
     clearInterval(tickTimer);
     const q = QUIZ.questions[G.qi];
-    prog.textContent = q && G.phase !== "final" ? "Fråga " + (G.qi + 1) + " av " + N : "";
+    prog.textContent = q && G.phase !== "final" ? (isBreak(q) ? "Paus" : "Fråga " + qNo(G.qi) + " av " + QN) : "";
     nextBtn.style.display = G.phase === "final" ? "none" : "";
-    const isDraw = q && !!q.type, isVote = q && q.type === "vote";
-    const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + (G.qi + 1) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
+    const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote";
+    const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
       isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center" }, q.hint || "") : null] : [];
     if (G.phase === "lobby") {
       nextBtn.textContent = "Starta quizet";
@@ -907,6 +930,20 @@ function runHost(vault) {
             h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
           h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
             h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar"))))));
+    } else if (G.phase === "intro" && isBreak(q)) {
+      nextBtn.textContent = "Spela";
+      setStage(h("div", { class: "media", style: "gap:22px" }, h("div", { class: "qnum" }, "Paus"),
+        h("h1", { class: "qtext festive", style: "font-size:clamp(3rem,7vw,6rem);color:var(--gold)" }, q.q),
+        h("p", { style: "font-size:1.7rem;margin:0;text-align:center" }, q.sub || ""),
+        h("span", { class: "probadge" }, "PRO")));
+    } else if (G.phase === "breakplay") {
+      nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Fortsätt spelet";
+      const node = mediaNode(G.qi); node.classList.add("breakclip");
+      splashLayer = h("div", { class: "splashes" });
+      setStage(h("div", { class: "qnum" }, q.prompt || q.q),
+        h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, node)),
+        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
+      for (const v of Object.values(G.breakVotes[G.qi] || {})) addSplash(v, false, true);
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
       setStage(head, (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false) || h("div", { class: "media" }));
@@ -955,6 +992,7 @@ function runHost(vault) {
       const done = Object.values(G.players).filter((p) => p.answers[G.qi]).length;
       s += " · " + done + " av " + Math.max(online, done) + " har svarat";
     }
+    if (G.phase === "breakplay") s += " · " + Object.keys(G.breakVotes[G.qi] || {}).length + " av " + online + " har tyckt till";
     if (G.phase === "voting") {
       const artist = G.order[G.vi], votes = G.players[artist].answers[G.qi].votes;
       const voters = Object.keys(connOf).filter((pid) => pid !== artist).length, done = Object.keys(votes).length;
@@ -1025,7 +1063,9 @@ function runPlayer(code) {
     picked = i; net.send({ t: "answer", pid, qi: S.qi, choice: i }); render();
   }
   function vote(v) {
-    if (picked !== null || !S || S.phase !== "voting" || S.artist === pid) return;
+    if (picked !== null || !S) return;
+    if (S.phase === "breakplay") { picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: -1, v }); render(); return; }
+    if (S.phase !== "voting" || S.artist === pid) return;
     picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: S.vi, v }); render();
   }
   function render() {
@@ -1035,7 +1075,12 @@ function runPlayer(code) {
     const mid = (...k) => h("div", { class: "center", style: "flex:1;min-height:0" }, ...k);
     if (!S) return wrap(mid(h("div", { class: "big" }, connected ? "Ansluten" : "Ansluter…"), h("span", { class: "muted" }, "Spelkod " + code)));
     if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart.")));
-    if (S.phase === "intro") return wrap(mid(h("span", { class: "muted" }, "Fråga " + (S.qi + 1) + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
+    if (S.phase === "intro" && S.type !== "break") return wrap(mid(h("span", { class: "muted" }, "Fråga " + S.no + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
+    if (S.phase === "intro" && S.type === "break") return wrap(mid(h("span", { class: "muted" }, "Paus"), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, S.sub || "")));
+    if (S.phase === "breakplay") return wrap(h("div", { class: "pq serif" }, S.prompt || "Vad tycker du?"),
+      h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " unpicked"),
+        style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
+      picked !== null ? h("div", { class: "muted", style: "text-align:center" }, "Tack! Inga poäng den här gången.") : null);
     if (S.phase === "voteintro") return wrap(h("div", { class: "pq serif" }, "Dags att rösta!"),
       h("div", { class: "muted", style: "text-align:center" }, "Teckningarna visas en i taget på tv:n. Välj färgen som passar."),
       h("div", { class: "pkey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, o.n))));
@@ -1141,6 +1186,7 @@ function runBots(code, n) {
           if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
           else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
         }
+        if (m.phase === "breakplay" && me.answered === null) later("b" + m.qi, 1000, 9000, () => net.send({ t: "vote", pid, qi: m.qi, vi: -1, v: 1 + Math.floor(Math.random() * 6) }));
         if (m.phase === "voting" && m.artist !== pid && me.answered === null) later("v" + m.qi + "_" + m.vi, 500, 4000, () => net.send({ t: "vote", pid, qi: m.qi, vi: m.vi, v: 1 + Math.floor(Math.random() * 6) }));
       },
     });
