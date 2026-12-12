@@ -6,7 +6,7 @@
 <title>Julmästaren</title>
 <meta name="theme-color" content="#c8102e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #fbfaf6; --bg2: #ffffff; --tint: #edf3ee; --line: #e6e0d4; --ink: #1d3b2c; --dim: #5d6f64; --gold: #c8102e; --pine: #1f6b45; --brass: #c9a24a;
@@ -15,16 +15,16 @@
   }
   * { box-sizing: border-box; }
   html, body, #app { margin: 0; height: 100%; }
-  body { background: var(--bg) radial-gradient(#e7ede8 1.5px, transparent 1.7px) 0 0 / 30px 30px; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  body { background: var(--bg) radial-gradient(#e7ede8 1.5px, transparent 1.7px) 0 0 / 30px 30px; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
     -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
     touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
   input { -webkit-user-select: text; user-select: text; }
-  h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.01em; }
+  h1, h2, .serif { font-family: Georgia, "Times New Roman", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; font-weight: 700; letter-spacing: -0.01em; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 12px; }
   .btn { background: var(--gold); color: #fff; box-shadow: 0 3px 0 #8f0b20; font-weight: 700; padding: 14px 22px; font-size: 1.05rem; }
   .btn.ghost { color: var(--dim); border: 1px solid #cfd8d0; font-weight: 500; box-shadow: none; background: #fff; }
   .btn:disabled { opacity: .5; cursor: default; }
-  input[type=text] { font: inherit; padding: 14px 16px; border-radius: 12px; border: 2px solid #cfd8d0; background: #fff;
+  input[type=text] { font: inherit; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; padding: 14px 16px; border-radius: 12px; border: 2px solid #cfd8d0; background: #fff;
     color: var(--ink); width: 100%; font-size: 1.2rem; }
   .center { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; padding: 24px; text-align: center; }
@@ -205,7 +205,7 @@
   /* Julpynt: polkagrisrand överst, julkulor hos värden och stilla snöfall */
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 8px; background: var(--stripe); z-index: 5; }
   #app { position: relative; z-index: 1; }
-  .festive { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; }
+  .festive { font-family: "Mountains of Christmas", Georgia, serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; font-weight: 700; }
   .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
   .snow i { position: absolute; top: -6vh; color: #cfdde6; font-style: normal; animation: fall linear infinite; }
   @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
@@ -337,11 +337,27 @@ function h(tag, attrs, ...kids) {
 }
 function show(...nodes) { app.replaceChildren(...nodes); }
 const NAME_MAX = 12;
-function clipName(v) {      // högst NAME_MAX synliga tecken; emojier räknas som ett tecken och klipps aldrig itu
-  const t = String(v || "").replace(/\s+/g, " ").trim().slice(0, 200);
-  let parts;
-  try { parts = Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); } catch (e) { parts = Array.from(t); }
-  return parts.slice(0, NAME_MAX).join("").trim().slice(0, 120);
+function graphemes(t) {     // delar upp text i synliga tecken; en emoji (även sammansatt, med hudton eller flagga) blir ett tecken
+  try { return Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); }
+  catch (e) {              // äldre webbläsare: håll ihop sammansatta emojier för hand
+    const out = []; let glue = false;
+    for (const ch of Array.from(t)) {
+      const cp = ch.codePointAt(0), mod = cp === 0x200d || cp === 0xfe0f || cp === 0x20e3 || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (cp >= 0xe0020 && cp <= 0xe007f) || (cp >= 0x300 && cp <= 0x36f);
+      const flag = cp >= 0x1f1e6 && cp <= 0x1f1ff, prev = out[out.length - 1];
+      const pairFlag = flag && prev && Array.from(prev).length === 1 && prev.codePointAt(0) >= 0x1f1e6 && prev.codePointAt(0) <= 0x1f1ff;
+      if (out.length && (mod || glue || pairFlag)) out[out.length - 1] += ch; else out.push(ch);
+      glue = cp === 0x200d;
+    }
+    return out;
+  }
+}
+function clipName(v) {      // högst NAME_MAX synliga tecken; alla emojier är tillåtna och räknas som ett tecken var
+  return graphemes(String(v || "").replace(/\s+/g, " ").trimStart().slice(0, 2000)).slice(0, NAME_MAX).join("").trim();
+}
+function nameField(value) {  // namnfält som klipper vid NAME_MAX tecken medan man skriver
+  const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", value: value || "", autocomplete: "off", autocapitalize: "words", enterkeyhint: "done" });
+  inp.addEventListener("input", () => { if (inp.isComposing) return; const v = inp.value; if (graphemes(v.trim()).length > NAME_MAX) inp.value = clipName(v); });
+  return inp;
 }
 function randCode() { const s = "ABCDEFGHJKLMNPRSTUVXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += s[Math.floor(Math.random() * s.length)]; return c; }
 function peerId(code) { return "julquiz2026-" + code.toLowerCase(); }
@@ -807,6 +823,11 @@ function runHost(vault) {
         pidOf[cid] = m.pid; connOf[m.pid] = cid; refreshPlayers();
       }
       if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
+      if (m.t === "rename") {            // namnbyte går bara innan spelet har startat; annars behålls det gamla namnet
+        const pid = pidOf[cid], nm = clipName(m.name);
+        if (pid && G.players[pid]) { if (G.phase === "lobby" && nm) { G.players[pid].name = nm; save(); refreshPlayers(); } net.send(cid, buildState()); }
+        return;
+      }
       if (m.t === "join" && typeof m.pid === "string" && m.pid.length < 40) {
         const name = clipName(m.name) || "Namnlös";
         if (!G.players[m.pid]) G.players[m.pid] = { name, score: 0, answers: {} };
@@ -867,6 +888,7 @@ function runHost(vault) {
     if (G.phase === "scores" || G.phase === "final") s.board = r.map((x) => [x.name, x.score]);          // topplistan, så att mobilen kan visa grannarna
     r.forEach((x, i) => {
       const p = G.players[x.pid], an = q ? p.answers[G.qi] : null, o = { score: p.score, rank: i + 1 };
+      if (G.phase === "lobby") o.name = p.name;
       if (G.phase === "answering") o.answered = an ? (kind === "quiz" ? an.choice : true) : null;
       if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
       if (bv) o.answered = bv[x.pid] !== undefined ? bv[x.pid] : null;
@@ -1339,17 +1361,11 @@ function runPlayer(code) {
   const saved = store.get("julquiz-me"), known = saved && saved.code === code && typeof saved.pid === "string" && saved.name;
   const pid = known ? saved.pid : "u" + Math.random().toString(36).slice(2) + Date.now().toString(36);
   let name = known ? saved.name : "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
-  let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "";
+  let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "", editing = false;
   function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", pid, qi: drawQi, strokes }); }
 
   function askName() {
-    const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", maxlength: "80", value: name, autocomplete: "off" });
-    const left = h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken");
-    inp.addEventListener("input", () => {          // klipp direkt medan man skriver, så att det syns vad som får plats
-      const v = inp.value, c = clipName(v), n = Array.from(c).length;
-      if (Array.from(v.trim()).length > NAME_MAX && c !== v) inp.value = c;
-      left.textContent = "Högst " + NAME_MAX + " tecken";
-    });
+    const inp = nameField(name), left = h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken");
     const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-me", { code, pid, name }); start(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     show(h("div", { class: "center" }, h("h1", { class: "festive", style: "margin:0;color:var(--gold);font-size:3rem" }, QUIZ.title),
@@ -1380,6 +1396,9 @@ function runPlayer(code) {
         const mine = m.per[pid];
         if (!mine) { net.send({ t: "join", pid, name }); return; }          // värden känner inte igen oss: gå med igen
         const st = Object.assign({}, m, mine); delete st.per;
+        if (st.phase !== "lobby") editing = false;                      // spelet hann börja: namnrutan stängs och man är kvar i spelet
+        else if (typeof mine.name === "string" && mine.name && mine.name !== name && !editing) { name = mine.name; store.set("julquiz-me", { code, pid, name }); }
+        if (editing && st.phase === "lobby") { S = st; return; }       // rita inte om medan man skriver sitt nya namn
         st.endAt = Date.now() + (st.remaining || 0);   // fast sluttid, så att tidsraden inte börjar om när sidan ritas om
         const key = st.phase + "/" + st.qi + "/" + (st.vi === undefined ? "" : st.vi);
         if (key !== lastKey) { picked = null; lastKey = key; }
@@ -1406,7 +1425,16 @@ function runPlayer(code) {
     const wrap = (...k) => show(h("div", { class: "player" }, top, ...k, note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
     const mid = (...k) => h("div", { class: "center", style: "flex:1;min-height:0" }, ...k);
     if (!S) return wrap(mid(h("div", { class: "big" }, connected ? "Ansluten" : "Ansluter…"), h("span", { class: "muted" }, "Spelkod " + code)));
-    if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart.")));
+    if (S.phase === "lobby" && editing) {
+      const inp = nameField(name);
+      const done = (v) => { editing = false; if (v && v !== name && S && S.phase === "lobby") { name = v; store.set("julquiz-me", { code, pid, name }); net.send({ t: "rename", pid, name }); } render(); };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") done(clipName(inp.value)); });
+      wrap(mid(h("div", { class: "card" }, h("b", {}, "Byt namn"), inp, h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken. Du är kvar i spelet under tiden."),
+        h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn", style: "flex:1", onclick: () => done(clipName(inp.value)) }, "Spara"), h("button", { class: "btn ghost", onclick: () => done(null) }, "Avbryt")))));
+      inp.focus(); return;
+    }
+    if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("div", { class: "big", style: "color:var(--gold)" }, name), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart."),
+      h("button", { class: "btn ghost", onclick: () => { editing = true; render(); } }, "Byt namn")));
     if (S.phase === "intro" && S.type !== "break") return wrap(mid(h("span", { class: "muted" }, "Fråga " + S.no + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
     if (S.phase === "intro" && S.type === "break") return wrap(mid(h("span", { class: "muted" }, "Paus"), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, S.sub || "")));
     if (S.phase === "breakplay") return wrap(h("div", { class: "pq serif" }, S.prompt || "Vad tycker du?"),
@@ -1545,7 +1573,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-150923";
+const BUILD = "20261212-151329";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
