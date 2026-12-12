@@ -1041,7 +1041,13 @@ function runHost(vault) {
     return [h("h1", { class: "bigword festive" }, "Vinnare"), card(list[0], true), list.length > 1 ? h("div", { class: "gallery" }, list.slice(1).map((x) => card(x, false))) : null];
   }
   function resetGame() {
-    askConfirm("Nollställa spelet? Alla poäng och spelare tas bort, och spelkoden byts.", () => { resetting = true; clearTimeout(saveT); store.del("julquiz-host"); location.reload(); });
+    askConfirm("Nollställa spelet? Alla poäng och spelare tas bort, och alla får välja namn på nytt.", () => {
+      const code = randCode();
+      net.broadcast({ t: "reset", code });             // mobilerna glömmer spelaren och hoppar till det nya spelet
+      resetting = true; clearTimeout(saveT);
+      store.set("julquiz-host", { code, players: {}, qi: -1, phase: "lobby", startedAt: 0, breakVotes: {} });
+      setTimeout(() => location.reload(), 700);
+    });
   }
   function restartGame() {      // tillbaka till lobbyn: samma kod och samma spelare, men alla poäng och svar nollställs
     clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false; clearFinale();
@@ -1327,15 +1333,17 @@ function runHost(vault) {
 
 /* ============================ Spelare ============================ */
 function runPlayer(code) {
-  let pid = store.get("julquiz-pid");
-  if (!pid) { pid = "u" + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("julquiz-pid", pid); }
-  let name = store.get("julquiz-name") || "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
+  // Mobilen minns vem man är i just det här spelet (spelkoden). Samma kod: man skickas rakt in igen med samma namn och poäng.
+  // Ny kod, alltså ett nollställt spel: man får välja namn på nytt.
+  const saved = store.get("julquiz-me"), known = saved && saved.code === code && typeof saved.pid === "string" && saved.name;
+  const pid = known ? saved.pid : "u" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let name = known ? saved.name : "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
   let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "";
   function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", pid, qi: drawQi, strokes }); }
 
   function askName() {
     const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", maxlength: "80", value: name, autocomplete: "off" });
-    const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-name", name); start(); };
+    const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-me", { code, pid, name }); start(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     show(h("div", { class: "center" }, h("h1", { class: "festive", style: "margin:0;color:var(--gold);font-size:3rem" }, QUIZ.title),
       h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, h("button", { class: "btn", onclick: go }, "Gå med")),
@@ -1354,6 +1362,11 @@ function runPlayer(code) {
       onClose() { connected = false; note = "Tappade kontakten. Ansluter igen…"; render(); },
       onError(msg) { note = msg; render(); },
       onMsg(m) {
+        if (m && m.t === "reset") {        // värden har nollställt spelet: glöm spelaren och gå till det nya spelets namnruta
+          store.del("julquiz-me");
+          if (/^[A-Z]{4}$/.test(m.code || "")) location.replace(withLocal(baseUrl() + "?spela=" + m.code)); else location.reload();
+          return;
+        }
         if (m && m.t === "who") { net.send({ t: "join", pid, name }); return; }
         if (m && m.t === "collect") { if (m.qi === drawQi && !sent) { sendDrawing(); render(); } return; }
         if (!m || m.t !== "state" || !m.per) return;
@@ -1525,7 +1538,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-145707";
+const BUILD = "20261212-150645";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
