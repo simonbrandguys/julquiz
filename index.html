@@ -336,11 +336,12 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 function show(...nodes) { app.replaceChildren(...nodes); }
-function clipName(v) {      // högst 16 synliga tecken; emojier räknas som ett tecken och klipps aldrig itu
+const NAME_MAX = 12;
+function clipName(v) {      // högst NAME_MAX synliga tecken; emojier räknas som ett tecken och klipps aldrig itu
   const t = String(v || "").replace(/\s+/g, " ").trim().slice(0, 200);
   let parts;
   try { parts = Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); } catch (e) { parts = Array.from(t); }
-  return parts.slice(0, 16).join("").slice(0, 120);
+  return parts.slice(0, NAME_MAX).join("").trim().slice(0, 120);
 }
 function randCode() { const s = "ABCDEFGHJKLMNPRSTUVXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += s[Math.floor(Math.random() * s.length)]; return c; }
 function peerId(code) { return "julquiz2026-" + code.toLowerCase(); }
@@ -1343,10 +1344,16 @@ function runPlayer(code) {
 
   function askName() {
     const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", maxlength: "80", value: name, autocomplete: "off" });
+    const left = h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken");
+    inp.addEventListener("input", () => {          // klipp direkt medan man skriver, så att det syns vad som får plats
+      const v = inp.value, c = clipName(v), n = Array.from(c).length;
+      if (Array.from(v.trim()).length > NAME_MAX && c !== v) inp.value = c;
+      left.textContent = "Högst " + NAME_MAX + " tecken";
+    });
     const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-me", { code, pid, name }); start(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     show(h("div", { class: "center" }, h("h1", { class: "festive", style: "margin:0;color:var(--gold);font-size:3rem" }, QUIZ.title),
-      h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, h("button", { class: "btn", onclick: go }, "Gå med")),
+      h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, left, h("button", { class: "btn", onclick: go }, "Gå med")),
       h("span", { class: "muted" }, "Spelkod " + code)));
     inp.focus();
   }
@@ -1538,7 +1545,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-150645";
+const BUILD = "20261212-150923";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
