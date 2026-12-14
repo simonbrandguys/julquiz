@@ -345,8 +345,11 @@ const QUIZ = {
     { q: "Vad svarar mamman på det?", time: 20,
       a: ["Nån färs skulle man ha ja...", "Håll käften Markus!", "Nån dvärg skulle man ha ja...", "Nån färg skulle man ha ja..."], correct: 2,
       media: { type: "video", file: "reel3.mp4", revealFile: "reel4.mp4", autoplay: "intro" } },
-    { q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
+    { only: "original", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
       a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1,
+      media: { type: "image", file: "julklapp.jpg" } },
+    { only: "benefits", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",        // mobillådan 2019, pokersetet 2005, spikmattan 2009 (HUI)
+      a: ["Mobillådan", "Pokersetet", "Airfryern", "Spikmattan"], correct: 2,
       media: { type: "image", file: "julklapp.jpg" } },
     { q: "Vad heter den här grabben?", time: 20,
       a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
@@ -1960,7 +1963,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-175200";
+const BUILD = "20261214-175537";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
