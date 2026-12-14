@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Julmästaren</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbfaf6; --bg2: #ffffff; --tint: #edf3ee; --line: #e6e0d4; --ink: #1d3b2c; --dim: #5d6f64; --gold: #c8102e; --pine: #1f6b45; --brass: #c9a24a;
+    --a0: #c62839; --a1: #1f6fd1; --a2: #d99a06; --a3: #2c8a3d; --ok: #1f9d55; --bad: #c8102e;
+    --stripe: repeating-linear-gradient(135deg, #c8102e 0 14px, #fff 14px 28px);
+  }
+  * { box-sizing: border-box; }
+  html, body, #app { margin: 0; height: 100%; }
+  body { background: var(--bg) radial-gradient(#e7ede8 1.5px, transparent 1.7px) 0 0 / 30px 30px; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+  input { -webkit-user-select: text; user-select: text; }
+  h1, h2, .serif { font-family: Georgia, "Times New Roman", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; font-weight: 700; letter-spacing: -0.01em; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .btn { background: var(--gold); color: #fff; box-shadow: 0 3px 0 #8f0b20; font-weight: 700; padding: 14px 22px; font-size: 1.05rem; }
+  .btn.ghost { color: var(--dim); border: 1px solid #cfd8d0; font-weight: 500; box-shadow: none; background: #fff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  input[type=text] { font: inherit; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; padding: 14px 16px; border-radius: 12px; border: 2px solid #cfd8d0; background: #fff;
+    color: var(--ink); width: 100%; font-size: 1.2rem; }
+  .center { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 24px; text-align: center; }
+  .card { background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(29,59,44,.08); border-radius: 18px; padding: 22px; width: min(440px, 100%); display: grid; gap: 14px; }
+  .muted { color: var(--dim); }
+  .warn { color: #a05a00; font-size: .95rem; }
+
+  /* Värd */
+  .host { height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding-top: 8px; position: relative; overflow: hidden; }
+  .host header, .host footer { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #fff; position: relative; z-index: 2; }
+  .host header { border-bottom: 1px solid var(--line); }
+  .host footer { border-top: 1px solid var(--line); }
+  .host header .brand { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; font-size: 1.7rem; color: var(--gold); line-height: 1; }
+  .host header .sp, .host footer .sp { flex: 1; }
+  .host header .join { color: var(--dim); font-size: 1rem; }
+  .host header .join b { color: var(--ink); letter-spacing: .12em; }
+  #stage { position: relative; z-index: 1; overflow: auto; padding: 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 0; }
+  .qnum { color: var(--gold); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .95rem; }
+  .qtext { font-size: clamp(1.8rem, 3.6vw, 3.2rem); text-align: center; margin: 0; white-space: pre-line; }
+  .introwrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .introwrap .qnum { font-size: 1.15rem; }
+  .introwrap .qtext { font-size: clamp(2.6rem, 6vw, 5.6rem); line-height: 1.08; max-width: 17em; text-wrap: balance; }
+  .introwrap.hasmedia .qtext { font-size: clamp(2.2rem, 4.3vw, 4rem); max-width: 22em; }
+  .introwrap .media { flex: 0 0 auto; min-height: 0; }
+  .introwrap .media video, .introwrap .media img { max-height: clamp(180px, calc(100vh - 500px), 52vh); }
+  .introwrap .art svg { height: clamp(180px, calc(100vh - 500px), 46vh); }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(29,59,44,.45); display: flex; align-items: center; justify-content: center; }
+  .restartbtn { padding: 7px 14px; font-size: .95rem; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 18px; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  .pod { width: min(26vw, 360px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .podbase { width: 100%; border-radius: 18px 18px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px;
+    font-size: 3.6rem; font-weight: 800; color: #fff; animation: podrise .9s cubic-bezier(.2, 1.2, .4, 1) both; box-shadow: inset 0 -30px 40px rgba(0,0,0,.08); }
+  .p1 .podbase { height: 30vh; background: linear-gradient(#f3cb55, #d9a520); }
+  .p2 .podbase { height: 21vh; background: linear-gradient(#d8e0e5, #a9b6be); animation-delay: .12s; }
+  .p3 .podbase { height: 14vh; background: linear-gradient(#e0a56c, #b9743a); animation-delay: .24s; }
+  @keyframes podrise { from { transform: translateY(110%); } to { transform: none; } }
+  .podwho { visibility: hidden; margin-bottom: 12px; text-align: center; max-width: 100%; display: grid; justify-items: center; gap: 4px; }
+  .pod.show .podwho { visibility: visible; animation: podslam .55s cubic-bezier(.2, 1.7, .4, 1); }
+  @keyframes podslam { from { opacity: 0; transform: translateY(-140px) scale(1.7); } to { opacity: 1; transform: none; } }
+  .podname { font-weight: 800; font-size: clamp(1.5rem, 2.5vw, 2.5rem); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 10px 24px;
+    box-shadow: 0 8px 22px rgba(29,59,44,.14); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p1 .podname { font-size: clamp(2rem, 3.6vw, 3.6rem); background: var(--gold); color: #fff; border-color: var(--gold); }
+  .podpts { font-weight: 700; color: var(--dim); font-size: 1.25rem; }
+  .podtitle { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; color: var(--brass); font-size: clamp(1.4rem, 2.4vw, 2.2rem); }
+  .crown { font-size: clamp(3rem, 6vw, 5rem); line-height: 1; animation: crownbob 1.6s ease-in-out infinite; }
+  @keyframes crownbob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+  .podium.many { flex: 1 0 auto; }
+  .podium.many .p1 .podbase { height: 13vh; } .podium.many .p2 .podbase { height: 9vh; } .podium.many .p3 .podbase { height: 5.5vh; }
+  .podium.many .podbase { font-size: clamp(1.6rem, 4vh, 2.8rem); padding-top: 2px; line-height: 1.15; } .podium.many .podwho { margin-bottom: 6px; gap: 1px; }
+  .podium.many .crown { font-size: clamp(2rem, 5vh, 3.6rem); } .podium.many .podpts { font-size: 1.1rem; }
+  .podium.many .podname { font-size: clamp(1.25rem, 3.4vh, 2.1rem); padding: 6px 20px; } .podium.many .p1 .podname { font-size: clamp(1.6rem, 4.6vh, 3rem); }
+  .podium.many .podtitle { font-size: clamp(1.2rem, 3vh, 1.9rem); line-height: 1.1; }
+  @media (max-height: 900px) { .podium.many .podtitle { display: none; } }
+  .finalrest { display: grid; grid-auto-flow: column; gap: 7px 12px; width: min(1500px, 100%); flex: 0 0 auto; opacity: 0; transition: opacity .9s; }
+  .finalrest.show { opacity: 1; }
+  .finalrest .rowp { font-size: clamp(1.05rem, 1.35vw, 1.45rem); padding: 7px 16px; border: 0; color: #fff; font-weight: 700; min-width: 0; gap: 10px; }
+  .finalrest.tight { gap: 7px 8px; } .finalrest.tight .rowp { font-size: clamp(.95rem, 1.12vw, 1.3rem); padding: 7px 11px; gap: 6px; } .finalrest.tight .rowp .pts { padding-left: 2px; }
+  .finalrest .rowp .pos { color: #fff; opacity: .85; width: auto; min-width: 2.6ch; }
+  .finalrest .rowp .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .finalrest .rowp .pts { font-weight: 600; opacity: .9; padding-left: 8px; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
+  .fireworks { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+  .media audio { width: min(520px, 80%); }
+  .media.audioq svg { height: clamp(120px, calc(100vh - 640px), 30vh); display: block; }
+  .introwrap .media.audioq svg { height: clamp(170px, calc(100vh - 560px), 40vh); }
+  .vtag { background: var(--gold); color: #fff; font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; }
+  .qrbox .qr { position: relative; z-index: 2; }
+  .peekcat { position: absolute; z-index: 1; pointer-events: none; opacity: 0; transition: transform .32s ease-in, opacity .1s linear .3s; will-change: transform; }
+  .peekcat.out { opacity: 1; transition: transform .5s cubic-bezier(.25, 1.5, .5, 1), opacity .05s; }
+  .tomtes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .tomte { position: absolute; width: clamp(84px, 7.4vw, 132px); transform: translate(-50%, -50%); transition: left .5s cubic-bezier(.3, 1.5, .5, 1), top .5s cubic-bezier(.3, 1.5, .5, 1); }
+  .tomte svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+  .tomte .eyes2 { opacity: 0; }
+  .tomte.hit svg { animation: tomtehit .65s; }
+  .tomte.hit .eyes1 { opacity: 0; } .tomte.hit .eyes2 { opacity: 1; }
+  @keyframes tomtehit { 15% { transform: rotate(-14deg) scale(1.07, .86); } 45% { transform: rotate(10deg) scale(.95, 1.06); } 75% { transform: rotate(-4deg); } }
+  @media (max-width: 1100px) { .tomte:nth-child(n+4) { display: none; } }
+  .snowfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; }
+  .snowball { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; will-change: transform;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 8px 16px rgba(40,70,90,.4); }
+  .snowsplat { position: absolute; transform: translate(-50%, -50%); transition: opacity 1.4s, margin-top 1.4s; text-align: center; }
+  .snowsplat svg { display: block; filter: drop-shadow(0 4px 5px rgba(50,80,100,.3)); margin: 0 auto; }
+  .snowsplat.pop svg { animation: bubpop .28s cubic-bezier(.2, 1.9, .4, 1); }
+  .snowsplat span { display: inline-block; margin-top: -10px; font-size: .95rem; font-weight: 800; color: #fff; border-radius: 999px; padding: 3px 12px; white-space: nowrap; }
+  .namepill { display: inline-block; color: #fff; font-weight: 800; font-size: 1.7rem; border-radius: 999px; padding: 8px 22px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.14); }
+  .snowsplat.melt { opacity: 0; margin-top: 46px; }
+  .snowbtn { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 3px solid #c3d6e2; box-shadow: 0 8px 0 #c3d6e2, 0 14px 24px rgba(40,70,90,.18);
+    display: grid; place-items: center; align-content: center; gap: 4px; font-weight: 800; color: #4d6c7e; font-size: .95rem; transition: transform .08s, box-shadow .08s; }
+  .snowbtn:active, .snowbtn.thrown { transform: translateY(7px); box-shadow: 0 1px 0 #c3d6e2, 0 4px 10px rgba(40,70,90,.18); }
+  .snowbtn svg { width: 84px; height: 84px; }
+  .snowbtn.small { width: 104px; height: 104px; flex: none; }
+  .snowbtn.small svg { width: 58px; height: 58px; }
+  .bigword { font-size: clamp(3rem, 8vw, 6.5rem); margin: 0; color: var(--gold); line-height: 1; }
+  .media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+  .media video, .media img { max-width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
+  .media.small video, .media.small img { max-height: 26vh; }
+  .media.mid img, .media.mid video { max-height: clamp(200px, calc(100vh - 570px), 46vh); }   /* så stort som får plats ovanför klocka och svar */
+  .media.small, .media.mid { flex: 0 0 auto; min-height: 0; }   /* får inte tryckas ihop över rubrik och klocka */
+  .art svg { height: 44vh; max-width: 100%; }
+  .art.small svg { height: 24vh; }
+  .media .ph { border: 2px dashed #c5d0c8; border-radius: 14px; padding: 28px 36px; color: var(--dim); }
+  .media .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .ans { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 14px; font-size: clamp(1.1rem, 1.9vw, 1.7rem);
+    font-weight: 600; color: #fff; min-height: 76px; text-align: left; }
+  .ans .shape { font-size: 1.3em; width: 1.4em; text-align: center; flex: none; }
+  .ans .cnt { margin-left: auto; background: rgba(0,0,0,.28); border-radius: 999px; padding: 2px 12px; font-size: .8em; }
+  .a0 { background: var(--a0); } .a1 { background: var(--a1); } .a2 { background: var(--a2); } .a3 { background: var(--a3); }
+  .ans.dimmed { opacity: .55; }
+  .ans.right { outline: 5px solid var(--ok); outline-offset: 2px; }
+  .timer { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
+  .lobby { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: start; width: min(1100px, 100%); }
+  .qr { background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(29,59,44,.08); border-radius: 16px; padding: 10px; width: min(300px, 34vw); }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .code { letter-spacing: .14em; color: var(--ink); }
+  .lobby2 { position: relative; flex: 1; width: 100%; min-height: 0; }
+  .bubbles { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+  .bub { position: absolute; left: 0; top: 0; will-change: transform; }
+  .bub-in { display: block; padding: 12px 26px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 1.8rem; white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(29,59,44,.18), inset 0 -4px 0 rgba(0,0,0,.14); animation: bubpop .55s cubic-bezier(.2, 1.7, .4, 1); }
+  .bubbles.many .bub-in { font-size: 1.45rem; padding: 9px 20px; }
+  .bub.off .bub-in { opacity: .4; }
+  @keyframes bubpop { from { transform: scale(0); } to { transform: scale(1); } }
+  .qrbox { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2; display: grid; gap: 12px; justify-items: center; text-align: center; }
+  .qrbox .qr { width: min(330px, 36vh); }
+  .lobbycount { font-weight: 700; font-size: 1.25rem; }
+  .lobby2 .hostbox { position: absolute; left: 0; bottom: 0; z-index: 3; max-width: 520px; }
+  .lobby2 .hostbox[open] { background: var(--bg); border-radius: 16px; padding: 0 12px 12px; box-shadow: 0 8px 28px rgba(29,59,44,.12); max-height: 100%; overflow: auto; max-width: 640px; }
+  .lobby2 .hostbox[open] summary { position: sticky; top: 0; background: var(--bg); padding: 12px 0 10px; z-index: 1; }
+  .lobby2 .hostbox[open] summary::after { content: "  ✕ stäng"; color: var(--gold); }
+  .lobby2 .medialist { grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--tint); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+  .chip.off { opacity: .45; }
+  .board { width: min(760px, 100%); display: grid; gap: 8px; }
+  .rowp { display: flex; align-items: center; gap: 14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; font-size: 1.4rem; }
+  .rowp .pos { width: 2ch; color: var(--gold); font-weight: 800; }
+  .rowp .pts { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .rowp.first { background: var(--gold); color: #fff; border-color: var(--gold); font-size: 1.8rem; }
+  .rowp.first .pos { color: #fff; }
+  .musicbtn { padding: 8px 14px; font-size: .95rem; }
+  .hostbox summary { cursor: pointer; color: var(--dim); font-weight: 600; padding: 6px 0; }
+  .hostbox[open] summary { margin-bottom: 12px; }
+  .medialist { font-size: .95rem; color: var(--dim); display: grid; gap: 4px; text-align: left; }
+  .medialist .ok { color: var(--ok); }
+
+  /* Spelare */
+  .player { min-height: 100%; display: flex; flex-direction: column; padding: 22px 14px 14px; gap: 12px; }
+  .player .top { display: flex; justify-content: space-between; color: var(--dim); font-size: .95rem; }
+  .player .pq { font-size: 1.25rem; text-align: center; margin: 4px 0; white-space: pre-line; }
+  .player .serif { white-space: pre-line; }
+  .pgrid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 60vh; }
+  .pbtn { color: #fff; font-weight: 700; font-size: 1.05rem; padding: 12px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 8px; border-radius: 16px; line-height: 1.2; }
+  .pbtn .shape { font-size: 2.2rem; }
+  .pbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
+  .pbtn.unpicked { opacity: .3; }
+  .pgrid.reveal { min-height: 46vh; }
+  .pgrid.reveal .pbtn { position: relative; }
+  .pbtn.faded { opacity: .28; }
+  .pbtn.faded.mine { opacity: .6; }
+  .pbtn.correct { outline: 6px solid var(--ok); outline-offset: -6px; }
+  .pbtn .tag { background: rgba(255,255,255,.92); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: .8rem; font-weight: 800; }
+  .verdict { font-size: 2.6rem; font-weight: 800; text-align: center; line-height: 1.1; }
+  .prows { display: grid; gap: 8px; width: 100%; }
+  .prow { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 1.15rem; font-weight: 600; text-align: left; }
+  .prow .pp { width: 2.4ch; color: var(--gold); font-weight: 800; }
+  .prow .pn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .ps { font-variant-numeric: tabular-nums; }
+  .prow.me { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 800; }
+  .prow.me .pp { color: #fff; }
+  .bar { height: 8px; border-radius: 99px; background: #e3eae5; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--gold); width: 100%; }
+  .big { font-size: 2rem; font-weight: 800; }
+  .res-ok { color: var(--ok); } .res-bad { color: var(--bad); }
+  .dcard { display: grid; gap: 8px; justify-items: center; }
+  .dcanvas { height: 30vh; border-radius: 14px; display: block; border: 1px solid #ddd5c4; box-shadow: 0 6px 22px rgba(29,59,44,.10); }
+  .dcanvas.big { height: 50vh; }
+  .dname { display: flex; gap: 18px; align-items: baseline; font-size: 1.5rem; font-weight: 700; }
+  .dname .pts { color: var(--gold); }
+  .gallery { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  .dcanvas.mini { height: 22vh; }
+  .dcanvas.vote { height: 54vh; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
+  .votestage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .splashes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .splat { position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 3px rgba(29,59,44,.28)); }
+  .splat.pop { animation: pop .5s cubic-bezier(.2, 1.7, .4, 1); }
+  @keyframes pop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+  .breakclip { max-height: 58vh; max-width: 60vw; border-radius: 14px; background: #000; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
+  .probadge { background: var(--brass); color: #fff; font-weight: 800; letter-spacing: .14em; padding: 6px 16px; border-radius: 999px; font-size: 1.1rem; }
+  .votecard { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; color: var(--dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+  .vgrid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px; min-height: 60vh; }
+  .vbtn { font-weight: 700; font-size: 1.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; }
+  .vbtn .vname { font-size: 1.45rem; line-height: 1.1; }
+  .vbtn .vnum { font-size: .95rem; opacity: .8; }
+  .votekey { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: min(1100px, 100%); }
+  .votekey div { border-radius: 16px; padding: 26px 8px; display: grid; gap: 6px; justify-items: center; font-size: 1.5rem; }
+  .votekey span { font-size: 1.1rem; opacity: .8; }
+  .pkey { display: grid; gap: 8px; width: 100%; }
+  .pkey div { border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 1.15rem; text-align: left; }
+  .vbtn.picked { outline: 5px solid #fff; outline-offset: -5px; }
+  .vbtn.unpicked { opacity: .3; }
+  .vbtn.dim { opacity: .5; }
+  .swatches { display: flex; gap: 6px; }
+  .sw { flex: 1; height: 38px; border-radius: 10px; border: 3px solid rgba(0,0,0,.14); }
+  .sw.on { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
+  .player.fixed { height: 100dvh; min-height: 0; overflow: hidden; }
+  .padwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .pad { background: #fffdf7; border: 2px solid #d8d0bf; border-radius: 14px; touch-action: none; }
+  .tools { display: flex; gap: 8px; }
+  .tool { flex: 1; padding: 12px 4px; background: var(--tint); font-weight: 600; font-size: .95rem; }
+  .tool.on { background: var(--ink); color: #fff; }
+  /* Julpynt: polkagrisrand överst, julkulor hos värden och stilla snöfall */
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 8px; background: var(--stripe); z-index: 5; }
+  #app { position: relative; z-index: 1; }
+  .festive { font-family: "Mountains of Christmas", Georgia, serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; font-weight: 700; }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .snow i { position: absolute; top: -6vh; color: #cfdde6; font-style: normal; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .snow i { animation: none; top: auto; } }
+  .orn { position: absolute; top: 62px; width: 2px; background: var(--brass); z-index: 0; }
+  .orn::before { content: ""; position: absolute; left: 50%; bottom: -3px; width: 10px; height: 7px; margin-left: -5px; background: var(--brass); border-radius: 2px; }
+  .orn::after { content: ""; position: absolute; left: 50%; bottom: -33px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.9) 0 11%, transparent 12%), var(--c); box-shadow: inset -4px -5px 0 rgba(0,0,0,.13); }
+  @media (max-width: 1000px) { .orn { display: none; } }
+  @media (max-width: 800px) { .lobby { grid-template-columns: 1fr; justify-items: center; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1/qrcode.js"></script>
+<script>
+/* =====================================================================
+   FRÅGORNA. Ändra fritt här.
+   q:       frågetexten; \n ger radbrytning
+   correct: 0-3 (vilket svar i listan a som är rätt)
+   time:    svarstid i sekunder
+   double:  true ger dubbla poäng
+   media:   valfritt. Filerna väljs på värdens dator i lobbyn och laddas aldrig upp.
+            type: "video" | "audio" | "image"
+            file: filnamn
+            start / stopAt:   klippet spelas från start och pausar vid stopAt (sekunder)
+            revealEnd:        facit-klippet spelas från stopAt hit (utelämna = till slutet)
+            revealFile:       en annan bild eller ett annat klipp som visas vid facit (klipp startar av sig självt)
+            showAt: "answer": visa inte bilden/klippet förrän svarsalternativen visas
+            autoplay: "intro" startar klippet när frågan visas; sista bildrutan står kvar under svarstiden
+            autoplay: true    startar klippet när svarstiden börjar
+   type: "break" är en paus utan poäng: först en skylt (q och sub), sedan spelas klippet medan alla
+            tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
+   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium", "easel") för frågor utan media,
+            och som bild till ljudfrågor (media.type "audio")
+   type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
+            spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
+   type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
+            och poängen delas ut efter slutplacering.
+   ===================================================================== */
+// Poäng på vanliga frågor: rätt svar ger base, plus upp till speed extra för snabbhet (jämnt avtagande över svarstiden).
+// Rittävlingarna ger som mest 1000 poäng: snögubben efter precision (betyg x 10), röstningen efter placering (1000 ner till 100).
+// Flera rätt i rad ger bonus: streak poäng för andra rätta svaret i rad, dubbelt för tredje, och så vidare.
+// Fel eller uteblivet svar nollställer raden. Rittävlingarna påverkar inte raden.
+const SCORE = { base: 700, speed: 300, streak: 50 };
+// Röstningen på teckningar: så många sekunder visas varje teckning. Man kan ändra sin röst tills tiden är slut; den sista gäller.
+const VOTE_SECONDS = 10;
+// Ljud hos värden. intro spelas medan en fråga utan film visas, answer under svarstid och ritande utan film,
+// lobby (temat) går i slinga medan folk går med och spelas vid facit och topplista, och intro spelas om från början för varje ny teckning i röstningen. votes är röstljuden från sämst till bäst.
+// Volymerna är 0-1. Filerna ligger i det krypterade medievalvet.
+const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
+const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
+// Varianter av quizet på egna underadresser (mappen <namn>/ är en kopia av den här filen, se tools/publicera.sh).
+// En fråga med only: "<namn>" är bara med i den varianten; only: "original" bara i ursprungsquizet.
+const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" } };
+const VARIANT = (location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/) || [])[1] in VARIANTS ? location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/)[1] : "";
+const VCONF = VARIANTS[VARIANT] || {}, ROOT = VARIANT ? "../" : "";
+const QUIZ = {
+  title: "Julmästaren",
+  questions: [
+    { q: "När började Kalle Ankas Jul sändas i Sverige?", time: 20,
+      a: ["1965", "1960", "1957", "1955"], correct: 1,
+      media: { type: "image", file: "kalleanka.jpg" } },
+    { q: "Vad kommer personen i filmen säga härnäst?", time: 20,
+      a: ["En sån färg är väldigt najs", "En sån färg skulle man ha", "Den färgen var ju inte snygg", "Vad kostar en sån där färg?"], correct: 1,
+      media: { type: "video", file: "reel1.mp4", revealFile: "reel2.mp4", autoplay: "intro" } },
+    { q: "Vad svarar mamman på det?", time: 20,
+      a: ["Nån färs skulle man ha ja...", "Håll käften Markus!", "Nån dvärg skulle man ha ja...", "Nån färg skulle man ha ja..."], correct: 2,
+      media: { type: "video", file: "reel3.mp4", revealFile: "reel4.mp4", autoplay: "intro" } },
+    { q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
+      a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1,
+      media: { type: "image", file: "julklapp.jpg" } },
+    { q: "Vad heter den här grabben?", time: 20,
+      a: ["Arne Wiese", "Andrés Wallace", "Arvid Weise", "Arne Weise"], correct: 3,
+      media: { type: "image", file: "grabben.jpg" } },
+    { q: "I vilket land äter många KFC på julafton?", time: 20,
+      a: ["Japan", "Australien", "Thailand", "USA"], correct: 0,
+      media: { type: "image", file: "kfc.jpg" } },
+    { q: "Vad heter låten?", time: 30, art: "music",
+      a: ["Let Them Know It's Christmas", "Is It Christmas For Real?", "Do They Know It's Christmas?", "Feed The World"], correct: 2,
+      media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
+    { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
+      a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
+    { type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
+      media: { type: "video", file: "dikt.mp4" } },
+    { type: "draw", q: "Rita den perfekta snögubben", time: 30, art: "snowman",
+      hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
+    { only: "original", q: "Vem gömmer sig i snögubben?", time: 20,
+      a: ["Rebecca", "Filippa", "Rebecka", "Hilda"], correct: 3,
+      media: { type: "image", file: "snogubbe1.jpg", revealFile: "snogubbe2.jpg", showAt: "answer" } },
+    { only: "benefits", q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
+      a: ["DVD-spelaren", "Mobiltelefonen", "Datorspelet", "CD-spelaren"], correct: 0 },
+    { q: "Vad säger pappa Tyko efter Karl Bertils bekännelse?", time: 20,
+      a: ["Jag har närt en anarkist vid min barm!", "Jag har närt en vänsterpartist vid min barm!", "Jag har närt en kommunist vid min barm!", "Jag har närt en ateist vid min barm!"], correct: 2,
+      media: { type: "video", file: "kb1.mp4", revealFile: "kb2.mp4", autoplay: "intro" } },
+    { q: "Vad svarar Tyko på Karl Bertils motivering?", time: 20,
+      a: ["Håll tyst!", "Sa och sa... Det var ju min tallrik!", "Sa och sa... Den var ju inte din!", "Du får köpa en ny!"], correct: 1,
+      media: { type: "video", file: "kb3.mp4", revealFile: "kb4.mp4", autoplay: "intro" } },
+    { q: "Vilken film är det här?", time: 30,
+      a: ["Polarexpressen", "Love Actually", "Die Hard", "Ensam hemma"], correct: 3,
+      media: { type: "video", file: "home_alone_dude.mp4", showAt: "answer", autoplay: true } },
+    { q: "Vad säger personen i filmen härnäst?", time: 20,
+      a: ["Keep the change, ya filthy animal", "Merry Christmas, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 0,
+      media: { type: "video", file: "ha1.mp4", revealFile: "ha2.mp4", autoplay: "intro" } },
+    { only: "original", type: "vote", q: "Rita nånting kopplat till Jesu födelse.\nBäst teckning vinner.", time: 60, art: "nativity",
+      hint: "Du har en minut på dig. Välj färger och rita." },
+    { only: "benefits", type: "vote", q: "Rita nånting som är jul för dig.\nBäst teckning vinner.", time: 60, art: "easel",
+      hint: "Du har en minut på dig. Välj färger och rita." },
+  ],
+};
+QUIZ.questions = QUIZ.questions.filter((q) => !q.only || q.only === (VARIANT || "original"));
+
+/* ============================ Hjälpfunktioner ============================ */
+const SHAPES = ["▲", "◆", "●", "■"];
+const N = QUIZ.questions.length;
+const isBreak = (q) => !!q && q.type === "break";
+const QN = QUIZ.questions.filter((q) => !isBreak(q)).length;          // antal riktiga frågor (pauser räknas inte)
+function qNo(qi) { let n = 0; for (let i = 0; i <= qi && i < N; i++) if (!isBreak(QUIZ.questions[i])) n++; return n; }
+const params = new URLSearchParams(location.search);
+const LOCAL = params.has("lokal");            // testläge: flikar i samma webbläsare, inget nätverk
+const app = document.getElementById("app");
+const store = {
+  key(k) { return VARIANT && k !== "julquiz-key" ? k + "-" + VARIANT : k; },      // varje variant har eget spel och egna spelare; värdlösenordet delas
+  get(k) { try { return JSON.parse(localStorage.getItem(store.key(k))); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(store.key(k), JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(store.key(k)); } catch (e) {} },
+};
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) {
+    if (k === null || k === undefined || k === false) continue;
+    e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+function show(...nodes) { app.replaceChildren(...nodes); }
+// Varje spelare får en egen färg på namnbubblan och snöbollarna. Alla är mörka nog för vit text.
+const PLAYER_COLORS = ["#c8102e", "#1f6b45", "#1f6fd1", "#7b3fc4", "#c2410c", "#0e7490", "#be185d", "#4d7c0f", "#92400e", "#1e3a8a",
+  "#a16207", "#0f766e", "#9d174d", "#5b21b6", "#b45309", "#15803d", "#0369a1", "#a21caf", "#44403c", "#6d28d9",
+  "#7c2d12", "#3f6212", "#155e75", "#831843"];
+const NAME_MAX = 12;
+function graphemes(t) {     // delar upp text i synliga tecken; en emoji (även sammansatt, med hudton eller flagga) blir ett tecken
+  try { return Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); }
+  catch (e) {              // äldre webbläsare: håll ihop sammansatta emojier för hand
+    const out = []; let glue = false;
+    for (const ch of Array.from(t)) {
+      const cp = ch.codePointAt(0), mod = cp === 0x200d || cp === 0xfe0f || cp === 0x20e3 || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (cp >= 0xe0020 && cp <= 0xe007f) || (cp >= 0x300 && cp <= 0x36f);
+      const flag = cp >= 0x1f1e6 && cp <= 0x1f1ff, prev = out[out.length - 1];
+      const pairFlag = flag && prev && Array.from(prev).length === 1 && prev.codePointAt(0) >= 0x1f1e6 && prev.codePointAt(0) <= 0x1f1ff;
+      if (out.length && (mod || glue || pairFlag)) out[out.length - 1] += ch; else out.push(ch);
+      glue = cp === 0x200d;
+    }
+    return out;
+  }
+}
+function clipName(v) {      // högst NAME_MAX synliga tecken; alla emojier är tillåtna och räknas som ett tecken var
+  return graphemes(String(v || "").replace(/\s+/g, " ").trimStart().slice(0, 2000)).slice(0, NAME_MAX).join("").trim();
+}
+function nameField(value) {  // namnfält som klipper vid NAME_MAX tecken medan man skriver
+  const inp = h("input", { type: "text", placeholder: "Ditt namn, gärna med emoji", value: value || "", autocomplete: "off", autocapitalize: "words", enterkeyhint: "done" });
+  inp.addEventListener("input", () => { if (inp.isComposing) return; const v = inp.value; if (graphemes(v.trim()).length > NAME_MAX) inp.value = clipName(v); });
+  return inp;
+}
+function randCode() { const s = "ABCDEFGHJKLMNPRSTUVXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += s[Math.floor(Math.random() * s.length)]; return c; }
+function peerId(code) { return "julquiz2026-" + (VARIANT ? VARIANT + "-" : "") + code.toLowerCase(); }
+function baseUrl() { return location.href.split("?")[0].split("#")[0]; }
+function withLocal(u) { return LOCAL ? u + "&lokal=1" : u; }
+
+/* ============================ Ritning ============================ */
+// Ritytan är 1000 x 1333 enheter (3:4). Ett streck: { e: 0 penna | 1 sudd, p: [x, y, x, y, ...] }
+const PEN = 12, ERASER = 60;
+const DRAW_COLORS = ["#1c2b24", "#7a4a21", "#c62839", "#e8791c", "#f2c21b", "#2c8a3d", "#1f6fd1", "#7b3fc4", "#e8b98f"];
+const VOTE = [
+  { v: 1, n: "Dålig", c: "#6b4423", ink: "#fff" }, { v: 2, n: "Okej", c: "#d9c4a0", ink: "#2a1d00" }, { v: 3, n: "Bra", c: "#f2c21b", ink: "#2a1d00" },
+  { v: 4, n: "Jättebra", c: "#e8791c", ink: "#fff" }, { v: 5, n: "Fantastisk", c: "#1f6fd1", ink: "#fff" }, { v: 6, n: "Wow", c: "#7b3fc4", ink: "#fff" },
+];
+function paintStroke(ctx, s, k, pen, eraser) {
+  const p = s.p;
+  ctx.globalCompositeOperation = s.e ? "destination-out" : "source-over";
+  ctx.strokeStyle = DRAW_COLORS[s.c] || DRAW_COLORS[0];
+  ctx.lineWidth = (s.e ? eraser : pen) * k;
+  ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
+  if (p.length === 2) ctx.lineTo(p[0] * k + 0.01, p[1] * k);
+  for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] * k, p[i + 1] * k);
+  ctx.stroke();
+  ctx.globalCompositeOperation = "source-over";
+}
+function strokeCanvas(strokes, W, pen, eraser) {
+  const c = document.createElement("canvas"); c.width = W; c.height = Math.round(W * 1.333);
+  const ctx = c.getContext("2d");
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1c2b24";
+  for (const s of strokes) paintStroke(ctx, s, W / 1000, pen, eraser);
+  return c;
+}
+function cleanStrokes(input) {
+  const out = []; let total = 0;
+  if (!Array.isArray(input)) return out;
+  for (const s of input.slice(0, 400)) {
+    if (!s || !Array.isArray(s.p) || s.p.length < 2 || s.p.length % 2) continue;
+    const p = s.p.slice(0, 4000).map((v) => Math.max(-50, Math.min(1400, Math.round(Number(v) || 0))));
+    total += p.length; if (total > 16000) break;
+    const c = Number(s.c) | 0;
+    out.push(c > 0 && c < DRAW_COLORS.length ? { e: s.e ? 1 : 0, c, p } : { e: s.e ? 1 : 0, p });
+  }
+  return out;
+}
+// Hittar de tre största slutna ytorna (bollarna) och jämför deras bredd.
+// Mål: mitten 2/3 och toppen 1/3 av bottenbollen, staplade rakt ovanpå varandra.
+function analyzeSnowman(strokes) {
+  const W = 150, APEN = 30, k = W / 1000;
+  const c = strokeCanvas(strokes, W, APEN, ERASER), H = c.height, n = W * H;
+  const px = c.getContext("2d").getImageData(0, 0, W, H).data;
+  const lab = new Int32Array(n);                       // 0 fri, -1 bläck, -2 utsida, >0 sluten yta
+  for (let i = 0; i < n; i++) if (px[i * 4 + 3] > 60) lab[i] = -1;
+  const st = [];
+  const fill = (start, mark) => {
+    let area = 0, sx = 0, sy = 0; st.push(start); lab[start] = mark;
+    while (st.length) {
+      const i = st.pop(), x = i % W, y = (i - x) / W; area++; sx += x; sy += y;
+      if (x > 0 && lab[i - 1] === 0) { lab[i - 1] = mark; st.push(i - 1); }
+      if (x < W - 1 && lab[i + 1] === 0) { lab[i + 1] = mark; st.push(i + 1); }
+      if (y > 0 && lab[i - W] === 0) { lab[i - W] = mark; st.push(i - W); }
+      if (y < H - 1 && lab[i + W] === 0) { lab[i + W] = mark; st.push(i + W); }
+    }
+    return { area, cx: sx / area, cy: sy / area };
+  };
+  for (let x = 0; x < W; x++) { if (lab[x] === 0) fill(x, -2); const b = (H - 1) * W + x; if (lab[b] === 0) fill(b, -2); }
+  for (let y = 0; y < H; y++) { const a = y * W; if (lab[a] === 0) fill(a, -2); if (lab[a + W - 1] === 0) fill(a + W - 1, -2); }
+  const regs = []; let mark = 1;
+  for (let i = 0; i < n; i++) if (lab[i] === 0) { const r = fill(i, mark++); if (r.area >= 30) regs.push(r); }
+  let balls = regs.sort((a, b) => b.area - a.area).slice(0, 3)
+    .map((r) => ({ cx: r.cx / k, cy: r.cy / k, d: (2 * Math.sqrt(r.area / Math.PI) + APEN * k) / k }));
+  if (balls.length < 3) {                              // reserv: bollar som inte är helt slutna, mäts per streck
+    const bb = strokes.filter((s) => !s.e && s.p.length >= 8).map((s) => {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let i = 0; i < s.p.length; i += 2) { x0 = Math.min(x0, s.p[i]); x1 = Math.max(x1, s.p[i]); y0 = Math.min(y0, s.p[i + 1]); y1 = Math.max(y1, s.p[i + 1]); }
+      return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, d: (x1 - x0 + y1 - y0) / 2 };
+    }).filter((b) => b.d > 40).sort((a, b) => b.d - a.d).slice(0, 3);
+    if (bb.length > balls.length) balls = bb;
+  }
+  if (balls.length < 3) return { score: 0, found: balls.length, balls };
+  balls.sort((a, b) => b.cy - a.cy);                   // nederst först
+  const [b1, b2, b3] = balls, r2 = b2.d / b1.d, r3 = b3.d / b1.d;
+  const prop = Math.max(0, 1 - (Math.abs(r2 - 2 / 3) + Math.abs(r3 - 1 / 3)) / 0.6);
+  const mis = (Math.abs(b2.cx - b1.cx) + Math.abs(b3.cx - b2.cx)) / b1.d;
+  const gap = (Math.abs((b1.cy - b2.cy) - (b1.d + b2.d) / 2) + Math.abs((b2.cy - b3.cy) - (b2.d + b3.d) / 2)) / b1.d;
+  const stack = Math.max(0, 1 - (mis + gap));
+  return { score: Math.round(100 * (0.75 * prop + 0.25 * stack)), found: 3, r2, r3,
+    balls: balls.map((b) => ({ cx: Math.round(b.cx), cy: Math.round(b.cy), d: Math.round(b.d) })) };
+}
+
+function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
+  const src = strokeCanvas(strokes, W, PEN, ERASER);
+  const c = h("canvas", { class: cls, width: W, height: src.height }), ctx = c.getContext("2d");
+  ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
+  return c;
+}
+
+/* ============================ Inbyggda illustrationer ============================ */
+// Egna teckningar som pryder frågor utan klipp eller bild. Visas bara på värdskärmen.
+const spark = (x, y, r, c) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${c || "#e9b949"}"/>`;
+const ART = {
+  easel: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Staffli med tomt papper">
+    <ellipse cx="180" cy="278" rx="120" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <path d="M112 270L150 60M248 270L210 60M180 270V200" stroke="#92400e" stroke-width="10" stroke-linecap="round"/>
+    <rect x="84" y="56" width="192" height="150" rx="8" fill="#fffdf7" stroke="#1d3b2c" stroke-width="5"/>
+    <rect x="76" y="204" width="208" height="14" rx="5" fill="#b9743a"/>
+    <text x="180" y="166" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="96" fill="#c8102e">?</text>
+    <path d="M110 86l5 11 12 1-9 8 3 12-11-6-10 6 3-12-9-8 12-1z" fill="#e9b949"/>
+    <circle cx="246" cy="92" r="9" fill="#1f6b45"/><circle cx="252" cy="176" r="7" fill="#1f6fd1"/><circle cx="108" cy="178" r="8" fill="#7b3fc4"/>
+    <g transform="rotate(38 300 150)"><rect x="292" y="92" width="16" height="92" rx="3" fill="#e9b949"/><path d="M292 184h16l-8 20z" fill="#f1c9a5"/><path d="M296.5 196h7l-3.5 8z" fill="#1d3b2c"/><rect x="292" y="84" width="16" height="12" rx="3" fill="#e59a86"/></g>
+  </svg>`,
+  millennium: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Nyårsnatten 1999 till 2000">
+    <rect x="14" y="14" width="332" height="272" rx="26" fill="#16324a"/>
+    <g fill="#fffdf7" opacity=".7"><circle cx="48" cy="60" r="2"/><circle cx="312" cy="44" r="2"/><circle cx="182" cy="34" r="1.6"/><circle cx="330" cy="132" r="1.6"/><circle cx="34" cy="140" r="1.6"/><circle cx="238" cy="118" r="1.4"/><circle cx="124" cy="124" r="1.4"/></g>
+    <g stroke="#e9b949" stroke-width="4" stroke-linecap="round"><path d="M101.3 78.0L126.0 78.0"/><circle cx="130.6" cy="89.3" r="2.4" fill="#e9b949" stroke="none"/><path d="M99.5 84.7L120.9 97.0"/><circle cx="119.2" cy="109.1" r="2.4" fill="#e9b949" stroke="none"/><path d="M94.7 89.5L107.0 110.9"/><circle cx="99.5" cy="120.6" r="2.4" fill="#e9b949" stroke="none"/><path d="M88.0 91.3L88.0 116.0"/><circle cx="76.7" cy="120.6" r="2.4" fill="#e9b949" stroke="none"/><path d="M81.4 89.5L69.0 110.9"/><circle cx="56.9" cy="109.2" r="2.4" fill="#e9b949" stroke="none"/><path d="M76.5 84.7L55.1 97.0"/><circle cx="45.4" cy="89.5" r="2.4" fill="#e9b949" stroke="none"/><path d="M74.7 78.0L50.0 78.0"/><circle cx="45.4" cy="66.7" r="2.4" fill="#e9b949" stroke="none"/><path d="M76.5 71.4L55.1 59.0"/><circle cx="56.8" cy="46.9" r="2.4" fill="#e9b949" stroke="none"/><path d="M81.3 66.5L69.0 45.1"/><circle cx="76.5" cy="35.4" r="2.4" fill="#e9b949" stroke="none"/><path d="M88.0 64.7L88.0 40.0"/><circle cx="99.3" cy="35.4" r="2.4" fill="#e9b949" stroke="none"/><path d="M94.7 66.5L107.0 45.1"/><circle cx="119.1" cy="46.8" r="2.4" fill="#e9b949" stroke="none"/><path d="M99.5 71.3L120.9 59.0"/><circle cx="130.6" cy="66.5" r="2.4" fill="#e9b949" stroke="none"/></g>
+    <g stroke="#ff6b81" stroke-width="4" stroke-linecap="round"><path d="M289.4 84.0L318.0 84.0"/><circle cx="323.3" cy="97.1" r="2.4" fill="#ff6b81" stroke="none"/><path d="M287.9 90.7L313.6 103.1"/><circle cx="312.7" cy="117.2" r="2.4" fill="#ff6b81" stroke="none"/><path d="M283.6 96.0L301.4 118.4"/><circle cx="294.5" cy="130.7" r="2.4" fill="#ff6b81" stroke="none"/><path d="M277.4 99.0L283.8 126.9"/><circle cx="272.2" cy="135.0" r="2.4" fill="#ff6b81" stroke="none"/><path d="M270.6 99.0L264.2 126.9"/><circle cx="250.2" cy="129.2" r="2.4" fill="#ff6b81" stroke="none"/><path d="M264.4 96.0L246.6 118.4"/><circle cx="233.0" cy="114.4" r="2.4" fill="#ff6b81" stroke="none"/><path d="M260.1 90.7L234.4 103.1"/><circle cx="223.9" cy="93.6" r="2.4" fill="#ff6b81" stroke="none"/><path d="M258.6 84.0L230.0 84.0"/><circle cx="224.7" cy="70.9" r="2.4" fill="#ff6b81" stroke="none"/><path d="M260.1 77.3L234.4 64.9"/><circle cx="235.3" cy="50.8" r="2.4" fill="#ff6b81" stroke="none"/><path d="M264.4 72.0L246.6 49.6"/><circle cx="253.5" cy="37.3" r="2.4" fill="#ff6b81" stroke="none"/><path d="M270.6 69.0L264.2 41.1"/><circle cx="275.8" cy="33.0" r="2.4" fill="#ff6b81" stroke="none"/><path d="M277.4 69.0L283.8 41.1"/><circle cx="297.8" cy="38.8" r="2.4" fill="#ff6b81" stroke="none"/><path d="M283.6 72.0L301.4 49.6"/><circle cx="315.0" cy="53.6" r="2.4" fill="#ff6b81" stroke="none"/><path d="M287.9 77.3L313.6 64.9"/><circle cx="324.1" cy="74.4" r="2.4" fill="#ff6b81" stroke="none"/></g>
+    <g stroke="#7fd6a6" stroke-width="4" stroke-linecap="round"><path d="M193.1 70.0L210.0 70.0"/><circle cx="213.1" cy="77.8" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M191.4 75.3L205.0 85.3"/><circle cx="203.0" cy="93.4" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M186.8 78.7L192.0 94.7"/><circle cx="185.6" cy="100.1" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M181.2 78.7L176.0 94.7"/><circle cx="167.6" cy="95.3" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M176.6 75.3L163.0 85.3"/><circle cx="155.9" cy="80.9" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M174.9 70.0L158.0 70.0"/><circle cx="154.9" cy="62.2" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M176.6 64.7L163.0 54.7"/><circle cx="165.0" cy="46.6" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M181.2 61.3L176.0 45.3"/><circle cx="182.4" cy="39.9" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M186.8 61.3L192.0 45.3"/><circle cx="200.4" cy="44.7" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M191.4 64.7L205.0 54.7"/><circle cx="212.1" cy="59.1" r="2.4" fill="#7fd6a6" stroke="none"/></g>
+    <rect x="34" y="150" width="130" height="78" rx="14" fill="#fffdf7" opacity=".55"/>
+    <text x="99" y="205" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="44" textLength="106" lengthAdjust="spacingAndGlyphs" fill="#16324a" opacity=".75">1999</text>
+    <path d="M172 189h14m-7-8l8 8-8 8" fill="none" stroke="#e9b949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="194" y="142" width="138" height="94" rx="16" fill="#fffdf7"/>
+    <rect x="194" y="142" width="138" height="20" rx="10" fill="#c8102e"/>
+    <text x="263" y="216" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="48" textLength="114" lengthAdjust="spacingAndGlyphs" fill="#c8102e">2000</text>
+    <text x="180" y="268" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="19" fill="#fffdf7" letter-spacing="3">GOTT NYTT ÅR!</text>
+  </svg>`,
+  gift: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Julklapp">
+    <ellipse cx="180" cy="274" rx="126" ry="13" fill="#1d3b2c" opacity=".09"/>
+    <rect x="80" y="132" width="200" height="136" rx="10" fill="#c8102e"/>
+    <rect x="80" y="146" width="200" height="10" fill="#000" opacity=".13"/>
+    <rect x="162" y="132" width="36" height="136" fill="#e9b949"/>
+    <rect x="66" y="102" width="228" height="46" rx="10" fill="#e0263f"/>
+    <rect x="162" y="102" width="36" height="46" fill="#f2cd6b"/>
+    <path d="M180 102C150 48 92 54 106 92C113 110 152 106 180 102Z" fill="#e9b949"/>
+    <path d="M180 102C210 48 268 54 254 92C247 110 208 106 180 102Z" fill="#e9b949"/>
+    <path d="M180 102C160 72 122 72 126 90C129 100 158 102 180 102Z" fill="#fbfaf6"/>
+    <path d="M180 102C200 72 238 72 234 90C231 100 202 102 180 102Z" fill="#fbfaf6"/>
+    <circle cx="180" cy="100" r="13" fill="#d1a02f"/>
+    <g transform="rotate(10 252 196)"><rect x="226" y="178" width="52" height="36" rx="6" fill="#fffdf7" stroke="#d8d0bf" stroke-width="2"/>
+      <text x="252" y="205" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#1d3b2c">?</text></g>
+    ${spark(52, 86, 13)}${spark(312, 70, 16)}${spark(326, 190, 9, "#1f6b45")}${spark(36, 196, 9, "#c8102e")}${spark(120, 44, 8, "#1f6b45")}
+  </svg>`,
+  calendar: () => {
+    const nums = [7, 18, 3, 22, 11, 15, 20, 1, 13, 9, 24, 5, 2, 16, 21, 8, 12, 19, 14, 23, 6, 10, 17, 4];
+    let doors = "";
+    nums.forEach((n, i) => {
+      const x = 62 + (i % 6) * 40, y = 62 + Math.floor(i / 6) * 50, hot = n === 24;
+      doors += `<rect x="${x}" y="${y}" width="34" height="42" rx="5" fill="${hot ? "#e9b949" : "#fffdf7"}"/>` +
+        (hot ? spark(x + 17, y + 21, 12, "#fffdf7") : `<text x="${x + 17}" y="${y + 28}" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="${n % 3 === 0 ? "#c8102e" : "#1f6b45"}">${n}</text>`);
+    });
+    return `<svg viewBox="0 0 360 300" role="img" aria-label="Julkalender">
+    <ellipse cx="180" cy="280" rx="130" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <rect x="46" y="40" width="268" height="232" rx="16" fill="#1f6b45"/>
+    <path d="M46 62C46 44 52 40 62 40H298C308 40 314 44 314 62C300 52 290 66 274 56C258 46 246 64 228 56C210 48 200 64 180 56C160 48 150 64 132 56C114 48 102 66 86 56C70 46 60 52 46 62Z" fill="#fffdf7"/>
+    ${doors}${spark(30, 60, 10, "#c8102e")}${spark(334, 110, 12)}${spark(24, 210, 8)}
+  </svg>`; },
+  snowman: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Snögubbe">
+    <ellipse cx="180" cy="280" rx="120" ry="12" fill="#1d3b2c" opacity=".09"/>
+    <path d="M120 150L78 118M78 118L66 122M78 118L74 104" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M240 150L284 122M284 122L296 126M284 122L288 108" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="180" cy="216" r="63" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <circle cx="180" cy="136" r="42" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <circle cx="180" cy="78" r="26" fill="#fff" stroke="#c9d6dd" stroke-width="3"/>
+    <path d="M152 96C168 108 192 108 208 96L210 108C192 120 168 120 150 108Z" fill="#c8102e"/>
+    <path d="M196 108L204 146L190 144L186 112Z" fill="#c8102e"/><path d="M188 138L203 140M187 130L201 132" stroke="#fffdf7" stroke-width="2"/>
+    <rect x="158" y="24" width="44" height="32" rx="4" fill="#1d3b2c"/><rect x="146" y="52" width="68" height="9" rx="4" fill="#1d3b2c"/><rect x="158" y="44" width="44" height="8" fill="#c8102e"/>
+    <circle cx="171" cy="72" r="3.2" fill="#1d3b2c"/><circle cx="189" cy="72" r="3.2" fill="#1d3b2c"/>
+    <path d="M180 79L204 84L180 88Z" fill="#e8791c"/>
+    <circle cx="180" cy="122" r="4" fill="#1d3b2c"/><circle cx="180" cy="140" r="4" fill="#1d3b2c"/><circle cx="180" cy="158" r="4" fill="#1d3b2c"/>
+    ${spark(60, 56, 11, "#c9d6dd")}${spark(306, 52, 13, "#c9d6dd")}${spark(318, 214, 9, "#c9d6dd")}${spark(44, 226, 9, "#c9d6dd")}
+  </svg>`,
+  music: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Skiva och noter">
+    <ellipse cx="170" cy="280" rx="120" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <circle cx="170" cy="160" r="112" fill="#1d3b2c"/>
+    <circle cx="170" cy="160" r="94" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="170" cy="160" r="78" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="170" cy="160" r="62" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+    <path d="M92 104A96 96 0 0 1 150 66" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="170" cy="160" r="40" fill="#c8102e"/><circle cx="170" cy="160" r="30" fill="none" stroke="#fffdf7" stroke-opacity=".5" stroke-width="2"/><circle cx="170" cy="160" r="6" fill="#fffdf7"/>
+    <g fill="#c9a24a"><ellipse cx="282" cy="118" rx="16" ry="12" transform="rotate(-20 282 118)"/><rect x="293" y="46" width="6" height="74"/><path d="M293 46C318 52 330 66 326 88C320 72 308 66 299 66Z"/></g>
+    <g fill="#c8102e"><ellipse cx="312" cy="214" rx="13" ry="10" transform="rotate(-20 312 214)"/><rect x="321" y="158" width="5" height="58"/><path d="M321 158C340 163 350 174 347 191C342 179 333 174 326 174Z"/></g>
+    ${spark(40, 70, 11)}${spark(60, 236, 8, "#1f6b45")}${spark(250, 258, 9)}${spark(236, 40, 7, "#1f6b45")}
+  </svg>`,
+  nativity: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Stall med stjärna">
+    <ellipse cx="180" cy="278" rx="140" ry="12" fill="#1d3b2c" opacity=".09"/>
+    <path d="M180 52L138 250H222Z" fill="#e9b949" opacity=".16"/>
+    <rect x="96" y="150" width="168" height="120" fill="#f3e6cf"/>
+    <rect x="84" y="148" width="13" height="122" rx="3" fill="#7a4a21"/><rect x="263" y="148" width="13" height="122" rx="3" fill="#7a4a21"/>
+    <path d="M58 156L180 92L302 156L294 168L180 110L66 168Z" fill="#7a4a21"/>
+    <path d="M150 262L210 222M210 262L150 222" stroke="#7a4a21" stroke-width="7" stroke-linecap="round"/>
+    <path d="M138 214H222L212 244H148Z" fill="#9a6230"/>
+    <path d="M140 214C150 198 160 210 168 200C176 190 184 208 192 200C200 192 212 204 220 214Z" fill="#e9b949"/>
+    <circle cx="180" cy="196" r="20" fill="#e9b949" opacity=".28"/>
+    <ellipse cx="184" cy="208" rx="22" ry="10" fill="#fffdf7" stroke="#d8d0bf" stroke-width="2"/><circle cx="164" cy="204" r="9" fill="#e8b98f"/>
+    ${spark(180, 50, 30)}${spark(180, 50, 14, "#fffdf7")}${spark(70, 60, 8)}${spark(292, 44, 10)}${spark(322, 110, 7)}${spark(40, 118, 7)}${spark(246, 78, 5)}
+  </svg>`,
+};
+
+// Tomtarna som står i lobbyn och tar emot snöbollar. Egen teckning i samma stil som övriga illustrationer.
+const TOMTE_SVG = `<svg viewBox="0 0 120 150" aria-hidden="true">
+  <ellipse cx="60" cy="144" rx="42" ry="6" fill="#1d3b2c" opacity=".1"/>
+  <rect x="33" y="126" width="23" height="17" rx="6" fill="#1d3b2c"/><rect x="64" y="126" width="23" height="17" rx="6" fill="#1d3b2c"/>
+  <path d="M24 132C20 92 34 70 60 70C86 70 100 92 96 132Z" fill="#c8102e"/>
+  <rect x="24.5" y="106" width="71" height="10" fill="#1d3b2c"/><rect x="52" y="103" width="16" height="16" rx="3" fill="#e9b949"/><rect x="56" y="107" width="8" height="8" rx="1" fill="#1d3b2c"/>
+  <rect x="22" y="124" width="76" height="10" rx="5" fill="#fffdf7"/>
+  <circle cx="22" cy="100" r="9.5" fill="#1f6b45"/><circle cx="98" cy="100" r="9.5" fill="#1f6b45"/>
+  <circle cx="60" cy="56" r="22" fill="#f1c9a5"/>
+  <path d="M37 54C34 86 50 102 60 102C70 102 86 86 83 54C77 66 68 68 60 68C52 68 43 66 37 54Z" fill="#fffdf7"/>
+  <path d="M60 64C54 57 44 59 41 66C49 71 56 69 60 64C64 69 71 71 79 66C76 59 66 57 60 64Z" fill="#fff" stroke="#e3dccd" stroke-width="1"/>
+  <circle cx="60" cy="58" r="5" fill="#e59a86"/>
+  <g class="eyes1"><circle cx="51" cy="49" r="2.7" fill="#1d3b2c"/><circle cx="69" cy="49" r="2.7" fill="#1d3b2c"/></g>
+  <g class="eyes2" stroke="#1d3b2c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M47 46l7 3-7 3"/><path d="M73 46l-7 3 7 3"/></g>
+  <path d="M36 44C40 13 67 3 93 22C79 22 80 36 84 44Z" fill="#c8102e"/>
+  <rect x="32" y="38" width="56" height="12" rx="6" fill="#fffdf7"/><circle cx="95" cy="22" r="8.5" fill="#fffdf7"/>
+</svg>`;
+
+/* ============================ Ljud och färgskvättar (värden) ============================ */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+function beep(ac, type, f0, f1, t0, dur, vol, cutoff) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  vol *= VOLUME.votes;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = o;
+  if (cutoff) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; o.connect(f); out = f; }
+  out.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  return g;
+}
+const voteClips = {};            // röstljud som spelas just nu, ett per person
+function stopVoteClips() { for (const k of Object.keys(voteClips)) { try { voteClips[k].pause(); } catch (e) {} delete voteClips[k]; } }
+function playVote(v, files, who) {
+  const url = files && files[SOUNDS.votes[v - 1]];
+  if (url) {                     // inspelat röstljud. Allas ljud får spelas samtidigt, men byter en person röst tystnar den personens förra ljud.
+    const key = who || "x" + Math.random();
+    if (voteClips[key]) { try { voteClips[key].pause(); } catch (e) {} }
+    const a = new Audio(url); a.volume = VOLUME.votes; voteClips[key] = a;
+    a.addEventListener("ended", () => { if (voteClips[key] === a) delete voteClips[key]; });
+    if (window.__audioLog) window.__audioLog.push("röst " + v + ": " + SOUNDS.votes[v - 1]);
+    const p = a.play(); if (p && p.catch) p.catch(() => {});
+    return;
+  }
+  const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02;
+  if (v === 1) {                       // prutt
+    const g = beep(ac, "sawtooth", 115, 52, t, 0.55, 0.5, 420);
+    const l = ac.createOscillator(), lg = ac.createGain(); l.type = "square"; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(19, t + 0.55);
+    lg.gain.value = 0.35; l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t + 0.6);
+  } else if (v === 2) {                // ledsen trombon
+    beep(ac, "sawtooth", 233, 220, t, 0.28, 0.22, 900); beep(ac, "sawtooth", 208, 175, t + 0.3, 0.5, 0.22, 800);
+  } else if (v === 3) {                // neutralt pip
+    beep(ac, "triangle", 392, 392, t, 0.16, 0.25); beep(ac, "triangle", 392, 392, t + 0.2, 0.16, 0.25);
+  } else if (v === 4) {                // glad plingning
+    beep(ac, "triangle", 523, 523, t, 0.16, 0.28); beep(ac, "triangle", 659, 659, t + 0.14, 0.3, 0.28);
+  } else if (v === 5) {                // ljust arpeggio
+    [523, 659, 784, 1047].forEach((f, i) => beep(ac, "triangle", f, f, t + i * 0.09, 0.3, 0.26));
+  } else {                             // fanfar
+    const seq = [[392, 0, .13], [523, .14, .13], [659, .28, .13], [784, .42, .55]];
+    for (const [f, d, len] of seq) { beep(ac, "sawtooth", f, f, t + d, len, 0.2, 2400); beep(ac, "square", f * 0.7937, f * 0.7937, t + d, len, 0.07, 1800); }
+    beep(ac, "sawtooth", 1047, 1047, t + 0.62, 0.5, 0.14, 2600);
+  }
+}
+/* ---- prisutdelningen: trumslag, trumvirvel, fanfar och fyrverkeri ---- */
+function tone(ac, type, f0, f1, t0, dur, vol, cutoff) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = o; if (cutoff) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; o.connect(f); out = f; }
+  out.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+let noiseBuf = null;
+function noise(ac, t0, dur, vol, cutoff, type) {
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); src.buffer = noiseBuf; src.loop = true;
+  f.type = type || "lowpass"; f.frequency.value = cutoff || 1200;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0, Math.random()); src.stop(t0 + dur + 0.05);
+}
+const FINALE = {
+  bam() { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale; tone(ac, "sine", 160, 42, t, 0.45, 0.9 * v); noise(ac, t, 0.22, 0.5 * v, 2200); noise(ac, t, 0.7, 0.18 * v, 7000, "highpass"); },
+  roll(sec) { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale; for (let i = 0, n = Math.floor(sec / 0.055); i < n; i++) noise(ac, t + i * 0.055, 0.06, (0.08 + 0.3 * i / n) * v, 1800, "bandpass"); },
+  fanfare() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.02, v = VOLUME.finale;
+    const seq = [[392, 0, .14], [392, .17, .14], [392, .34, .14], [523, .51, .45], [466, 1.0, .14], [523, 1.17, .14], [659, 1.34, .16], [784, 1.54, 1.3]];
+    for (const [f, d, len] of seq) { tone(ac, "sawtooth", f, f, t + d, len, 0.22 * v, 2600); tone(ac, "square", f * 0.75, f * 0.75, t + d, len, 0.09 * v, 1900); tone(ac, "sawtooth", f * 0.5, f * 0.5, t + d, len, 0.12 * v, 1400); }
+    tone(ac, "sawtooth", 1047, 1047, t + 1.6, 1.25, 0.14 * v, 3000); tone(ac, "sine", 80, 40, t + 1.54, 0.6, 0.8 * v); noise(ac, t + 1.54, 1.4, 0.2 * v, 8000, "highpass");
+  },
+  boom() { const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.finale * (0.5 + Math.random() * 0.5); tone(ac, "sine", 110 + Math.random() * 40, 38, t, 0.5, 0.7 * v); noise(ac, t, 0.5 + Math.random() * 0.4, 0.45 * v, 900 + Math.random() * 900); noise(ac, t + 0.12, 0.9, 0.1 * v, 5000, "highpass"); },
+};
+const SNOWFX = {      // snöbollskrig i lobbyn: sus när bollen kastas, duns när den träffar
+  toss() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
+    if (!noiseBuf) noise(ac, t, 0.01, 0.0001, 100);
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; src.loop = true;
+    f.type = "bandpass"; f.Q.value = 1.4; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + 0.4);
+    if (window.__audioLog) window.__audioLog.push("snö: kast");
+  },
+  hit() {
+    const ac = audio(); if (!ac) return; const t = ac.currentTime + 0.01, v = VOLUME.snow;
+    tone(ac, "sine", 170 + Math.random() * 40, 52, t, 0.16, 0.9 * v); noise(ac, t, 0.2, 0.6 * v, 1100); noise(ac, t, 0.09, 0.22 * v, 3200, "highpass");
+    if (window.__audioLog) window.__audioLog.push("snö: träff");
+  },
+};
+function fireworks(seconds) {      // färgglada smällar och konfetti över hela skärmen; städar upp sig själv
+  const c = document.createElement("canvas"); c.className = "fireworks"; document.body.append(c);
+  const ctx = c.getContext("2d"), cols = ["#c8102e", "#e9b949", "#1f6b45", "#1f6fd1", "#7b3fc4", "#e8791c", "#ff5fa2"];
+  const size = () => { c.width = innerWidth; c.height = innerHeight; }; size(); window.addEventListener("resize", size);
+  const parts = [], conf = []; let last = performance.now(), nextBurst = 0, stopped = false; const end = last + seconds * 1000;
+  function burst() {
+    const x = c.width * (0.12 + Math.random() * 0.76), y = c.height * (0.1 + Math.random() * 0.38), col = cols[Math.floor(Math.random() * cols.length)], col2 = cols[Math.floor(Math.random() * cols.length)];
+    for (let i = 0; i < 64; i++) { const a = Math.random() * 6.283, sp = 90 + Math.random() * 380; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.55 + Math.random() * 0.55, col: i % 3 ? col : col2, r: 2.5 + Math.random() * 3 }); }
+    FINALE.boom();
+  }
+  function frame(now) {
+    if (stopped) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (now < end && now > nextBurst) { burst(); nextBurst = now + 380 + Math.random() * 620; }
+    if (now < end) for (let i = 0; i < 3; i++) conf.push({ x: Math.random() * c.width, y: -10, vx: (Math.random() - .5) * 120, vy: 110 + Math.random() * 190, rot: Math.random() * 6.3, vr: (Math.random() - .5) * 9, w: 7 + Math.random() * 7, col: cols[Math.floor(Math.random() * cols.length)] });
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= p.decay * dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += 240 * dt; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = Math.min(1, p.life * 1.4); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); }
+    for (let i = conf.length - 1; i >= 0; i--) { const q = conf[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; if (q.y > c.height + 20) { conf.splice(i, 1); continue; } ctx.globalAlpha = 0.9; ctx.fillStyle = q.col; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillRect(-q.w / 2, -q.w / 4, q.w, q.w / 2); ctx.restore(); }
+    ctx.globalAlpha = 1;
+    if (now < end || parts.length || conf.length) requestAnimationFrame(frame); else stop();
+  }
+  function stop() { if (stopped) return; stopped = true; window.removeEventListener("resize", size); c.remove(); }
+  requestAnimationFrame(frame);
+  return stop;
+}
+function splatNode(color, size) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-110 -110 220 220"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+  const n = 9 + Math.floor(Math.random() * 5), pts = [], rot = Math.random() * 6.28;
+  for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * Math.PI * 2, r = i % 2 ? 34 + Math.random() * 14 : 58 + Math.random() * 30; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const last = pts[pts.length - 1]; let d = "M" + ((last[0] + pts[0][0]) / 2).toFixed(1) + " " + ((last[1] + pts[0][1]) / 2).toFixed(1);
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; d += " Q" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " " + ((p[0] + q[0]) / 2).toFixed(1) + " " + ((p[1] + q[1]) / 2).toFixed(1); }
+  const path = document.createElementNS(NS, "path"); path.setAttribute("d", d + "Z"); path.setAttribute("fill", color); svg.append(path);
+  for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = 86 + Math.random() * 16, c = document.createElementNS(NS, "circle"); c.setAttribute("cx", (Math.cos(a) * r).toFixed(1)); c.setAttribute("cy", (Math.sin(a) * r).toFixed(1)); c.setAttribute("r", (3 + Math.random() * 6).toFixed(1)); c.setAttribute("fill", color); svg.append(c); }
+  return svg;
+}
+
+/* ============================ Nätverk ============================ */
+// Meddelandena går via publika MQTT-servrar (WebSocket), så att mobilerna når värden oavsett nätverk.
+// Båda servrarna används samtidigt som reserv för varandra; dubbletter filtreras bort.
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+function relay(code, cb) {
+  const clients = [], seen = new Set(), dec = new TextDecoder(); let up = 0;
+  const base = "julquiz2026/" + (VARIANT ? VARIANT + "/" : "") + code.toLowerCase();
+  function start(subTopics, onPayload) {
+    if (typeof mqtt === "undefined") { setTimeout(() => cb.onError("Kunde inte ladda nätverksbiblioteket. Kontrollera internet."), 0); return; }
+    for (const url of BROKERS) {
+      const c = mqtt.connect(url, { clientId: "jq_" + Math.random().toString(36).slice(2, 12), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 20 });
+      c._up = false;
+      c.on("connect", () => { c.subscribe(subTopics, { qos: 1 }, (err) => { if (err) return; if (!c._up) { c._up = true; up++; } cb.onOpen(); }); });
+      c.on("close", () => { if (c._up) { c._up = false; up--; if (up === 0) cb.onDown(); } });
+      c.on("message", (topic, payload) => {
+        let d; try { d = JSON.parse(dec.decode(payload)); } catch (e) { return; }
+        if (!d || typeof d.mid !== "string" || seen.has(d.mid)) return;
+        seen.add(d.mid); if (seen.size > 5000) seen.clear();
+        onPayload(d);
+      });
+      c.on("error", () => {});
+      clients.push(c);
+    }
+    setTimeout(() => { if (up === 0) cb.onError("Ingen kontakt med servern. Kontrollera internet."); }, 9000);
+  }
+  function publish(topic, d) {
+    d.mid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const s = JSON.stringify(d);
+    for (const c of clients) if (c.connected) c.publish(topic, s, { qos: 1 });
+  }
+  return { base, start, publish };
+}
+function hostTransport(code, cb) {
+  if (LOCAL) {
+    const bc = new BroadcastChannel(peerId(code));
+    bc.onmessage = (e) => { const d = e.data; if (d && d.to === "host") cb.onMsg(d.from, d.msg); };
+    setTimeout(cb.onOpen, 0);
+    return { send(id, msg) { bc.postMessage({ to: id, msg }); }, broadcast(msg) { bc.postMessage({ to: "*", msg }); } };
+  }
+  const lastSeen = {};
+  const r = relay(code, { onOpen: cb.onOpen, onDown() { cb.onError("Tappade kontakten med servern. Ansluter igen…"); }, onError: cb.onError });
+  r.start([r.base + "/up"], (d) => { if (typeof d.from !== "string" || d.from.length > 30) return; lastSeen[d.from] = Date.now(); cb.onMsg(d.from, d.msg); });
+  setInterval(() => {      // spelare som varit tysta i 15 s räknas som frånkopplade
+    const now = Date.now();
+    for (const id of Object.keys(lastSeen)) if (now - lastSeen[id] > 15000) { delete lastSeen[id]; cb.onClose(id); }
+  }, 3000);
+  return { send(id, msg) { r.publish(r.base + "/down/" + id, { msg }); }, broadcast(msg) { r.publish(r.base + "/all", { msg }); } };
+}
+function playerTransport(code, cb) {
+  if (LOCAL) {
+    const id = "p" + Math.random().toString(36).slice(2);
+    const bc = new BroadcastChannel(peerId(code));
+    bc.onmessage = (e) => { const d = e.data; if (d && (d.to === id || d.to === "*")) cb.onMsg(d.msg); };
+    setTimeout(cb.onOpen, 0);
+    return { send(msg) { bc.postMessage({ to: "host", from: id, msg }); } };
+  }
+  const id = "c" + Math.random().toString(36).slice(2, 12);
+  const r = relay(code, { onOpen: cb.onOpen, onDown: cb.onClose, onError: cb.onError });
+  r.start([r.base + "/down/" + id, r.base + "/all"], (d) => cb.onMsg(d.msg));
+  const send = (msg) => r.publish(r.base + "/up", { from: id, msg });
+  setInterval(() => send(cb.hb ? cb.hb() : { t: "hb" }), 3000);   // livstecken till värden
+  return { send };
+}
+
+/* ============================ Bekräftelseruta ============================ */
+let modalOpen = false;
+function askConfirm(text, onYes) {
+  if (modalOpen) return; modalOpen = true;
+  const close = () => { modalOpen = false; box.remove(); document.removeEventListener("keydown", onKey, true); };
+  const no = h("button", { class: "btn ghost", onclick: () => close() }, "Nej");
+  const yes = h("button", { class: "btn", onclick: () => { close(); onYes(); } }, "Ja");
+  const box = h("div", { class: "modal" }, h("div", { class: "card", style: "width:min(460px,90vw);text-align:center;gap:20px" },
+    h("div", { class: "big" }, text), h("div", { style: "display:flex;gap:12px;justify-content:center" }, yes, no)));
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  document.body.append(box); no.focus();
+}
+
+/* ============================ Startsida ============================ */
+function runLanding() {
+  const code = h("input", { type: "text", placeholder: "Spelkod, t.ex. ABCD", maxlength: "4", autocapitalize: "characters", autocomplete: "off" });
+  const go = () => { const c = code.value.trim().toUpperCase(); if (c.length === 4) location.href = withLocal(baseUrl() + "?spela=" + c); };
+  show(h("div", { class: "center" },
+    h("h1", { class: "festive", style: "font-size:3.6rem;margin:0;color:var(--gold)" }, QUIZ.title),
+    h("div", { class: "card" }, h("b", {}, "Gå med i spelet"), code, h("button", { class: "btn", onclick: go }, "Gå med")),
+    h("div", { class: "card" }, h("b", {}, "Är du värd?"), h("span", { class: "muted" }, "Öppna den här sidan på datorn som visas på tv:n."),
+      h("button", { class: "btn ghost", onclick: () => { location.href = withLocal(baseUrl() + "?host=1"); } }, "Starta som värd"))));
+  code.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+}
+
+/* ============================ Krypterade mediafiler ============================ */
+// Klipp och bilder ligger krypterade i mappen media/ (skapas med tools/kryptera.mjs).
+// Värdens lösenord blir nyckeln; utan det går filerna inte att öppna.
+const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function deriveKey(password, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, 256));
+}
+async function unseal(rawKey, data) {
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, key, data.slice(12)));
+}
+async function openVault(man, rawKey) { return JSON.parse(new TextDecoder().decode(await unseal(rawKey, unb64(man.index)))); }   // kastar fel vid fel lösenord
+async function startHost() {
+  let man = null;
+  if (!LOCAL || params.has("valv")) { try { const r = await fetch(ROOT + "media/manifest.json", { cache: "no-store" }); if (r.ok) man = await r.json(); } catch (e) {} }
+  if (!man || !man.index || !window.crypto || !crypto.subtle) return runHost(null);
+  const saved = store.get("julquiz-key");
+  if (saved) { try { const key = unb64(saved); return runHost({ key, index: await openVault(man, key) }); } catch (e) { store.del("julquiz-key"); } }
+  const inp = h("input", { type: "password", placeholder: "Värdens lösenord", autocomplete: "off", style: "width:100%;font:inherit;font-size:1.2rem;padding:14px 16px;border-radius:12px;border:2px solid #cfd8d0" });
+  const msg = h("div", { class: "warn" }, ""), btn = h("button", { class: "btn" }, "Öppna spelet");
+  const go = async () => {
+    if (!inp.value) return; btn.disabled = true; msg.textContent = "Kontrollerar…";
+    try {
+      const key = await deriveKey(inp.value, unb64(man.salt), man.iter), index = await openVault(man, key);
+      store.set("julquiz-key", btoa(String.fromCharCode(...key)));
+      runHost({ key, index });
+    } catch (e) { btn.disabled = false; msg.textContent = "Fel lösenord. Försök igen."; }
+  };
+  btn.addEventListener("click", go); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  show(h("div", { class: "center" }, h("h1", { class: "festive", style: "font-size:3.6rem;margin:0;color:var(--gold)" }, QUIZ.title),
+    h("div", { class: "card" }, h("b", {}, "Värdens lösenord"), h("span", { class: "muted" }, "Låser upp klipp och bilder. Du behöver bara skriva det en gång på den här datorn."), inp, btn, msg),
+    h("button", { class: "btn ghost", onclick: () => runHost(null) }, "Öppna utan klipp och bilder")));
+  inp.focus();
+}
+
+/* ============================ Värd ============================ */
+function runHost(vault) {
+  let G = store.get("julquiz-host");
+  if (!G || !G.code || !G.players) G = { code: randCode(), players: {}, qi: -1, phase: "lobby", startedAt: 0, breakVotes: {} };
+  if (!G.breakVotes) G.breakVotes = {};
+  function freeColor() {      // första lediga färgen; blir ni fler än färgerna börjar de om
+    const used = new Set(Object.values(G.players).map((p) => p.c));
+    for (let i = 0; i < PLAYER_COLORS.length; i++) if (!used.has(i)) return i;
+    return Object.keys(G.players).length % PLAYER_COLORS.length;
+  }
+  const colorOf = (pid) => { const p = G.players[pid]; return PLAYER_COLORS[((p && p.c) || 0) % PLAYER_COLORS.length]; };
+  for (const p of Object.values(G.players)) if (typeof p.c !== "number") p.c = freeColor();
+  if (G.phase === "answering") { G.phase = "intro"; for (const p of Object.values(G.players)) delete p.answers[G.qi]; }
+  let saveT = null;
+  let resetting = false;
+  const saveNow = () => { clearTimeout(saveT); if (!resetting) store.set("julquiz-host", G); };
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); };   // samlar ihop täta ändringar
+  saveNow();   // spara direkt, så att spelkoden är densamma om värdsidan laddas om
+  window.addEventListener("pagehide", saveNow);
+  document.addEventListener("pointerdown", audio); document.addEventListener("keydown", audio);
+  let voteTimer = null, splashLayer = null, boxOpen = false;
+  const connOf = {}, pidOf = {};            // pid -> anslutning, anslutning -> pid
+  const mediaFiles = {}, mediaNodes = {};   // filnamn -> objectURL, frågeindex -> element
+  let endTimer = null, tickTimer = null, netStatus = "Ansluter…";
+
+  const joinUrl = withLocal(baseUrl() + "?spela=" + G.code);
+  const stage = h("main", { id: "stage" });
+  const prog = h("span", { class: "muted" });
+  const status = h("span", { class: "muted" });
+  const nextBtn = h("button", { class: "btn", onclick: () => next() }, "Nästa");
+  const restartBtn = h("button", { class: "btn ghost restartbtn", onclick: () => askConfirm("Vill du verkligen börja om?", restartGame) }, "Börja om");
+  let lobbyMusic = true;          // temamusiken i lobbyn; stängs av och sätts på med knappen i sidfoten
+  const musicBtn = h("button", { class: "btn ghost musicbtn", onclick: () => {
+    lobbyMusic = !(musicEl && !musicEl.paused);
+    if (lobbyMusic) { updateMusic(false); if (musicEl && musicEl.paused) { const p = musicEl.play(); if (p && p.catch) p.catch(() => {}); } }
+    else updateMusic(false);
+    setTimeout(showMusicBtn, 150);
+  } }, "");
+  function showMusicBtn() {
+    musicBtn.style.display = G.phase === "lobby" ? "" : "none";
+    musicBtn.textContent = musicEl && !musicEl.paused ? "🔊 Musik på" : "🔇 Musik av";
+  }
+  const orn = (side, x, len, c) => h("span", { class: "orn", style: side + ":" + x + "px;height:" + len + "px;--c:" + c });
+  show(h("div", { class: "host" },
+    orn("left", 28, 30, "#c8102e"), orn("left", 78, 74, "#1f6b45"), orn("left", 128, 46, "#c9a24a"),
+    orn("right", 28, 46, "#1f6b45"), orn("right", 78, 74, "#c8102e"), orn("right", 128, 30, "#c9a24a"),
+    h("header", {}, h("span", { class: "brand" }, QUIZ.title), VCONF.label ? h("span", { class: "vtag" }, VCONF.label) : null, prog, h("span", { class: "sp" }),
+      h("span", { class: "join" }, baseUrl().replace(/^https?:\/\//, "") + " · kod ", h("b", {}, G.code)), restartBtn),
+    stage,
+    h("footer", {}, status, musicBtn, h("span", { class: "sp" }), nextBtn)));
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === "ArrowRight") && !modalOpen && !/INPUT|TEXTAREA|BUTTON|VIDEO|AUDIO/.test(e.target.tagName)) { e.preventDefault(); next(); }
+  });
+
+  const net = hostTransport(G.code, {
+    onOpen() { netStatus = "Redo"; tick(); },
+    onError(msg) { netStatus = msg; tick(); },
+    onClose(cid) { const pid = pidOf[cid]; delete pidOf[cid]; if (pid && connOf[pid] === cid) delete connOf[pid]; refreshPlayers(); checkVotesDone(); },
+    onMsg(cid, m) {
+      if (!m || typeof m !== "object") return;
+      if (typeof m.pid === "string" && G.players[m.pid] && pidOf[cid] !== m.pid) {   // känd spelare på ny eller återupptagen anslutning
+        pidOf[cid] = m.pid; connOf[m.pid] = cid; refreshPlayers();
+      }
+      if (m.t === "hb") { if (!pidOf[cid]) net.send(cid, { t: "who" }); return; }
+      if (m.t === "snow") { const pid = pidOf[cid]; if (pid && G.players[pid]) throwSnowball(pid); return; }
+      if (m.t === "rename") {            // namnbyte går bara innan spelet har startat; annars behålls det gamla namnet
+        const pid = pidOf[cid], nm = clipName(m.name);
+        if (pid && G.players[pid]) { if (G.phase === "lobby" && nm) { G.players[pid].name = nm; save(); refreshPlayers(); } net.send(cid, buildState()); }
+        return;
+      }
+      if (m.t === "join" && typeof m.pid === "string" && m.pid.length < 40) {
+        const name = clipName(m.name) || "Namnlös";
+        if (!G.players[m.pid]) G.players[m.pid] = { name, score: 0, answers: {}, c: freeColor() };
+        else G.players[m.pid].name = name;
+        connOf[m.pid] = cid; pidOf[cid] = m.pid; save();
+        net.send(cid, buildState()); refreshPlayers();
+      } else if (m.t === "answer") {
+        const pid = pidOf[cid], p = G.players[pid];
+        if (!p || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi] || ![0, 1, 2, 3].includes(m.choice) || QUIZ.questions[G.qi].type) return;
+        p.answers[G.qi] = { choice: m.choice, ms: Date.now() - G.startedAt, pts: 0 };
+        save(); net.send(cid, buildState()); tick();
+        const online = Object.keys(connOf);
+        if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
+      } else if (m.t === "draw") {
+        const pid = pidOf[cid], p = G.players[pid], q = QUIZ.questions[G.qi];
+        if (!p || !q || !q.type || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi]) return;
+        p.answers[G.qi] = { strokes: cleanStrokes(m.strokes), score: 0, pts: 0 };
+        save(); net.send(cid, buildState()); tick();
+        const online = Object.keys(connOf);
+        if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
+      } else if (m.t === "vote") {
+        const pid = pidOf[cid];
+        if (pid && G.players[pid] && G.phase === "breakplay" && m.qi === G.qi && [1, 2, 3, 4, 5, 6].includes(m.v)) {   // paus: tyck till, inga poäng
+          const bv = G.breakVotes[G.qi] || (G.breakVotes[G.qi] = {});
+          if (bv[pid] === undefined) { bv[pid] = m.v; save(); net.send(cid, buildState()); addSplash(m.v, true, true, null, pid); tick(); }
+          return;
+        }
+        if (!pid || !G.players[pid] || G.phase !== "voting" || m.qi !== G.qi || m.vi !== G.vi || ![1, 2, 3, 4, 5, 6].includes(m.v)) return;
+        const artist = G.order[G.vi], an = G.players[artist].answers[G.qi];
+        if (pid === artist || an.votes[pid] === m.v) return;
+        an.votes[pid] = m.v; save(); net.send(cid, buildState());           // senaste rösten gäller
+        const old = voteSplats[pid], pos = old ? [old.style.left, old.style.top] : null;
+        if (old) old.remove();
+        voteSplats[pid] = addSplash(m.v, true, false, pos, pid); tick();
+      }
+    },
+  });
+  let collecting = false;
+  function drawSubs() {      // inskickade teckningar för aktuell fråga, sämst först
+    return Object.values(G.players).filter((p) => p.answers[G.qi] && p.answers[G.qi].strokes)
+      .map((p) => ({ name: p.name, an: p.answers[G.qi] })).sort((a, b) => a.an.score - b.an.score);
+  }
+
+  function ranking() { return Object.entries(G.players).map(([pid, p]) => ({ pid, name: p.name, score: p.score })).sort((a, b) => b.score - a.score); }
+  function buildState() {     // ett och samma meddelande till alla; varje spelare läser sin egen rad i per
+    const q = QUIZ.questions[G.qi], r = ranking(), kind = q ? (q.type || "quiz") : null;
+    const shown = G.phase === "reveal" || G.phase === "scores";
+    const s = { t: "state", phase: G.phase, qi: G.qi, no: qNo(G.qi), total: QN, players: r.length, per: {} };
+    if (G.phase === "final") s.finalDone = !!G.finalDone;
+    const bv = G.phase === "breakplay" ? (G.breakVotes[G.qi] || {}) : null;
+    if (q && kind === "break") { s.sub = q.sub || ""; s.prompt = q.prompt || ""; }
+    if (q && G.phase !== "lobby" && G.phase !== "final") { s.q = q.q; s.double = !!q.double; s.type = kind; }
+    if (q && G.phase === "answering") {
+      s.time = q.time * 1000; s.remaining = G.startedAt + q.time * 1000 - Date.now();
+      if (kind === "quiz") s.a = q.a; else s.hint = q.hint || "";
+    }
+    const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
+    if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; s.time = VOTE_SECONDS * 1000; s.remaining = (G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now(); }
+    if (q && shown && kind === "quiz") { s.correctText = q.a[q.correct]; s.a = q.a; s.correct = q.correct; }
+    if (G.phase === "scores" || G.phase === "final") s.board = r.map((x) => [x.name, x.score]);          // topplistan, så att mobilen kan visa grannarna
+    r.forEach((x, i) => {
+      const p = G.players[x.pid], an = q ? p.answers[G.qi] : null, o = { score: p.score, rank: i + 1, c: colorOf(x.pid) };
+      if (G.phase === "lobby") o.name = p.name;
+      if (G.phase === "answering") o.answered = an ? (kind === "quiz" ? an.choice : true) : null;
+      if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
+      if (bv) o.answered = bv[x.pid] !== undefined ? bv[x.pid] : null;
+      if (q && shown) {
+        if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, choice: an.choice, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
+        else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
+        else o.result = an && an.place ? { vote: true, place: an.place, of: an.of, pts: an.pts } : { vote: true, missed: true, pts: 0 };
+      }
+      s.per[x.pid] = o;
+    });
+    return s;
+  }
+  function pushAll() { net.broadcast(buildState()); }
+
+  let finaleTimers = [], stopFireworks = null;
+  function clearFinale() { finaleTimers.forEach(clearTimeout); finaleTimers = []; if (stopFireworks) { stopFireworks(); stopFireworks = null; } }
+  function finalView(done) {
+    const r = ranking(), top = r.slice(0, 3);
+    const pod = (place) => { const p = top[place - 1]; if (!p) return h("div", { class: "pod p" + place });
+      return h("div", { class: "pod p" + place + (done ? " show" : ""), id: "pod" + place },
+        h("div", { class: "podwho" }, place === 1 ? h("div", { class: "crown" }, "👑") : null, h("div", { class: "podname" }, p.name),
+          place === 1 ? h("div", { class: "podtitle" }, "Julmästaren") : null, h("div", { class: "podpts" }, p.score + " p")),
+        h("div", { class: "podbase" }, h("span", {}, place))); };
+    if (!r.length) return [h("h1", { class: "qtext" }, "Slutresultat"), h("p", { class: "muted" }, "Inga spelare var med.")];
+    return [h("h1", { class: "bigword festive", id: "finaltitle", style: "font-size:clamp(2.4rem,5vw,4.4rem)" }, done ? top[0].name + " är Julmästaren!" : "Prisutdelning"),
+      h("div", { class: "podium" + (r.length > 3 ? " many" : "") }, pod(2), pod(1), pod(3)),
+      r.length > 3 ? restList(r.slice(3), done) : null,
+      h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn ghost", onclick: () => { clearFinale(); G.finalDone = false; saveNow(); render(); pushAll(); updateMusic(false); } }, "Visa prisutdelningen igen"))];
+  }
+  function restList(rest, done) {      // alla från plats 4 och nedåt, i spelarnas färger; läses kolumn för kolumn uppifrån och ner
+    const cols = Math.min(5, Math.ceil(rest.length / 5)), rows = Math.ceil(rest.length / cols);
+    const box = h("div", { class: "finalrest" + (cols >= 5 ? " tight" : "") + (done ? " show" : ""), id: "finalrest", style: "grid-template-rows:repeat(" + rows + ",auto);grid-template-columns:repeat(" + cols + ",minmax(0,1fr));max-width:" + (cols * 350) + "px" },
+      rest.map((p, i) => { const row = h("div", { class: "rowp" }, h("span", { class: "pos" }, (i + 4) + "."), h("span", { class: "nm" }, p.name), h("span", { class: "pts" }, p.score + " p")); row.style.background = colorOf(p.pid); return row; }));
+    return box;
+  }
+  function runFinale() {       // trea, tvåa, trumvirvel, etta med fanfar och fyrverkeri
+    clearFinale();
+    const n = ranking().length, at = (ms, fn) => finaleTimers.push(setTimeout(fn, ms));
+    const show = (place) => { const el = document.getElementById("pod" + place); if (el) el.classList.add("show"); stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); };
+    let t = 1600;
+    if (n >= 3) { at(t, () => { show(3); FINALE.bam(); }); t += 2600; }
+    if (n >= 2) { at(t, () => { show(2); FINALE.bam(); }); t += 1400; }
+    at(t, () => { const ti = document.getElementById("finaltitle"); if (ti) ti.textContent = "Och julmästaren är…"; FINALE.roll(2.6); }); t += 2700;
+    at(t, () => {
+      show(1); FINALE.bam(); FINALE.fanfare(); stopFireworks = fireworks(14);
+      const ti = document.getElementById("finaltitle"), w = ranking()[0]; if (ti && w) ti.textContent = w.name + " är Julmästaren!";
+    }); t += 3600;
+    at(t, () => { const rest = document.getElementById("finalrest"); if (rest) rest.classList.add("show"); G.finalDone = true; saveNow(); pushAll(); updateMusic(false); });
+  }
+  function setPhase(ph) { if (G.phase === "final" || ph === "final") { clearFinale(); G.finalDone = false; } G.phase = ph; saveNow(); stopVoteClips();
+    snowLayer.replaceChildren();
+    if (["scores", "intro", "lobby", "final", "voteintro"].includes(ph)) for (const node of Object.values(mediaNodes)) { try { if (node.pause) node.pause(); } catch (e) {} }   // inga klipp som ljuder vidare
+    render(); pushAll(); autoplay(); updateMusic(true); }
+  let musicEl = null, musicName = null;
+  function updateMusic(phaseStart) {      // bakgrundsmusik: bara i omgångar utan film
+    const q = QUIZ.questions[G.qi]; let want = null;
+    const film = q && q.media && q.media.type !== "image";
+    if (q && !isBreak(q) && !film) { if (G.phase === "intro") want = SOUNDS.intro; else if (G.phase === "answering") want = SOUNDS.answer; }
+    if (q && G.phase === "voting") want = SOUNDS.intro;
+    if (q && G.phase === "reveal" && !isBreak(q) && !film) want = SOUNDS.lobby;      // temat vid facit, utom när ett klipp spelas
+    if (G.phase === "scores") want = SOUNDS.lobby;                                    // fortsätter utan avbrott över topplistan
+    if (G.phase === "lobby" && lobbyMusic) want = SOUNDS.lobby;
+    if (G.phase === "final" && G.finalDone) want = SOUNDS.lobby;            // temat spelas när vinnaren är utropad
+    const restart = phaseStart && G.phase === "voting";            // börja om för varje ny teckning
+    if (want === musicName && musicEl && !restart) { showMusicBtn(); return; }
+    if (musicEl) { try { musicEl.pause(); } catch (e) {} musicEl = null; }
+    musicName = want;
+    const url = want && mediaFiles[want];
+    if (window.__audioLog) window.__audioLog.push(G.phase + ": " + (url ? want : "tyst"));      // används bara av testerna
+    if (!url) { showMusicBtn(); return; }
+    musicEl = new Audio(url); musicEl.loop = true; musicEl.volume = VOLUME.music;
+    musicEl.addEventListener("playing", showMusicBtn);
+    const p = musicEl.play(); if (p && p.catch) p.catch(() => showMusicBtn());    // webbläsaren kräver ibland ett klick först
+    showMusicBtn();
+  }
+  function autoplay() {      // klipp som ska starta av sig själva när en fas börjar
+    const q = QUIZ.questions[G.qi], m = q && q.media; if (!m || m.type === "image") return;
+    let node = null, from = m.start, to = m.stopAt;
+    if (G.phase === "breakplay") node = mediaNode(G.qi);
+    else if (isBreak(q)) return;
+    else if (G.phase === "intro" && m.autoplay === "intro" && m.showAt !== "answer") node = mediaNode(G.qi);
+    else if (G.phase === "answering" && (m.autoplay === true || m.autoplay === "answer")) node = mediaNode(G.qi);
+    else if (G.phase === "reveal" && m.revealFile) { node = mediaNode(G.qi, true); from = 0; to = null; const main = mediaNode(G.qi); if (main && main.pause) main.pause(); }
+    if (node && node.play) playSpan(node, from, to);
+  }
+  function next() {
+    if (G.phase === "lobby") { G.qi = 0; setPhase("intro"); }
+    else if (G.phase === "intro" && isBreak(QUIZ.questions[G.qi])) setPhase("breakplay");
+    else if (G.phase === "breakplay") { if (G.qi === N - 1) setPhase("final"); else { G.qi++; setPhase("intro"); } }
+    else if (G.phase === "intro") { G.startedAt = Date.now(); clearTimeout(endTimer); endTimer = setTimeout(endQuestion, QUIZ.questions[G.qi].time * 1000 + 400); setPhase("answering");
+    }
+    else if (G.phase === "answering") endQuestion();
+    else if (G.phase === "voteintro") { startVoteClock(); setPhase("voting"); }
+    else if (G.phase === "voting") advanceVote();
+    else if (G.phase === "reveal") {
+      if (QUIZ.questions[G.qi].type === "draw" && (G.step || 0) < 2 && drawSubs().length > 1) { G.step = (G.step || 0) + 1; save(); render(); }
+      else setPhase(G.qi === N - 1 ? "final" : "scores");
+    }
+    else if (G.phase === "scores") { G.qi++; setPhase("intro"); }
+  }
+  function endQuestion() {
+    if (G.phase !== "answering") return;
+    clearTimeout(endTimer);
+    const q = QUIZ.questions[G.qi], T = q.time * 1000;
+    if (q.type) {
+      const online = Object.keys(connOf);
+      if (!collecting && online.some((id) => !G.players[id].answers[G.qi])) {   // hämta in det som hunnit ritas
+        collecting = true;
+        for (const cid of Object.values(connOf)) net.send(cid, { t: "collect", qi: G.qi });
+        endTimer = setTimeout(endQuestion, 1500); return;
+      }
+      collecting = false;
+      if (q.type === "vote") {         // visa teckningarna en i taget i slumpad ordning och låt alla rösta
+        G.order = Object.keys(G.players).filter((pid) => { const an = G.players[pid].answers[G.qi]; return an && an.strokes && an.strokes.length; });
+        for (let i = G.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [G.order[i], G.order[j]] = [G.order[j], G.order[i]]; }
+        for (const pid of G.order) G.players[pid].answers[G.qi].votes = {};
+        G.vi = 0; G.step = 0; setPhase(G.order.length ? "voteintro" : "reveal"); return;
+      }
+      for (const p of Object.values(G.players)) {
+        const an = p.answers[G.qi]; if (!an || !an.strokes) continue;
+        const r = analyzeSnowman(an.strokes);
+        an.score = r.score; an.info = { found: r.found, r2: r.r2, r3: r.r3, balls: r.balls };
+        an.pts = r.score * 10 * (q.double ? 2 : 1); p.score += an.pts;
+      }
+      G.step = 0; setPhase("reveal"); return;
+    }
+    for (const p of Object.values(G.players)) {
+      const an = p.answers[G.qi];
+      if (an && an.choice === q.correct) {
+        p.streak = (p.streak || 0) + 1; an.streak = p.streak; an.bonus = SCORE.streak * (p.streak - 1);
+        an.pts = Math.round(SCORE.base + SCORE.speed * (1 - Math.min(an.ms, T) / T)) * (q.double ? 2 : 1) + an.bonus; p.score += an.pts;
+      } else p.streak = 0;
+    }
+    setPhase("reveal");
+  }
+  function checkVotesDone() {}      // varje teckning visas en fast tid (VOTE_SECONDS); ingen förtur när alla har röstat
+  function startVoteClock() { G.voteStart = Date.now(); clearTimeout(voteTimer); voteTimer = setTimeout(advanceVote, VOTE_SECONDS * 1000 + 250); }
+  function advanceVote() {
+    clearTimeout(voteTimer);
+    if (G.phase !== "voting") return;
+    if (G.vi < G.order.length - 1) { G.vi++; startVoteClock(); setPhase("voting"); return; }
+    const q = QUIZ.questions[G.qi];
+    const list = G.order.map((pid) => {
+      const an = G.players[pid].answers[G.qi], vs = Object.values(an.votes || {});
+      an.sum = vs.reduce((a, b) => a + b, 0); an.n = vs.length; an.avg = an.n ? an.sum / an.n : 0;
+      return { pid, an };
+    }).sort((a, b) => b.an.avg - a.an.avg || b.an.sum - a.an.sum);
+    let place = 0, prev = null;
+    list.forEach((x, i) => {
+      if (prev === null || x.an.avg !== prev) place = i + 1;
+      prev = x.an.avg; x.an.place = place; x.an.of = list.length;
+      x.an.pts = Math.round(list.length === 1 ? 1000 : 1000 - (place - 1) * 900 / (list.length - 1)) * (q.double ? 2 : 1);
+      G.players[x.pid].score += x.an.pts;
+    });
+    setPhase("reveal");
+  }
+  function voteRanking() {
+    return (G.order || []).map((pid) => ({ name: G.players[pid].name, an: G.players[pid].answers[G.qi] }))
+      .filter((x) => x.an && x.an.place).sort((a, b) => a.an.place - b.an.place || b.an.sum - a.an.sum);
+  }
+  let voteSplats = {};            // en färgskvätt per röstande; byter färg på samma plats när rösten ändras
+  function addSplash(v, live, wide, pos, who) {
+    const o = VOTE[v - 1]; if (!o || !splashLayer || !splashLayer.isConnected) return null;
+    const node = h("div", { class: "splat" + (live ? " pop" : "") }, splatNode(o.c, 110 + Math.random() * 90));
+    const side = wide ? (Math.random() < 0.5 ? 3 + Math.random() * 15 : 82 + Math.random() * 15)      // bredvid ett brett klipp
+      : (Math.random() < 0.5 ? 4 + Math.random() * 28 : 68 + Math.random() * 28);
+    node.style.left = pos ? pos[0] : side + "%"; node.style.top = pos ? pos[1] : (10 + Math.random() * 80) + "%";
+    splashLayer.append(node);
+    if (live) playVote(v, mediaFiles, who);
+    return node;
+  }
+  function voteReveal() {
+    const list = voteRanking();
+    if (!list.length) return [h("p", { class: "muted" }, "Ingen hann rita något.")];
+    const card = (x, big) => h("div", { class: "dcard" }, sketch(x.an.strokes, big ? 700 : 300, "dcanvas" + (big ? " big" : " mini")),
+      h("div", { class: "dname" }, h("span", {}, x.an.place + ". " + x.name), h("span", { class: "pts" }, "snitt " + x.an.avg.toFixed(1).replace(".", ","))),
+      h("div", { class: "muted" }, "+" + x.an.pts + " p"));
+    return [h("h1", { class: "bigword festive" }, "Vinnare"), card(list[0], true), list.length > 1 ? h("div", { class: "gallery" }, list.slice(1).map((x) => card(x, false))) : null];
+  }
+  function resetGame() {
+    askConfirm("Nollställa spelet? Alla poäng och spelare tas bort, och alla får välja namn på nytt.", () => {
+      const code = randCode();
+      net.broadcast({ t: "reset", code });             // mobilerna glömmer spelaren och hoppar till det nya spelet
+      resetting = true; clearTimeout(saveT);
+      store.set("julquiz-host", { code, players: {}, qi: -1, phase: "lobby", startedAt: 0, breakVotes: {} });
+      setTimeout(() => location.reload(), 700);
+    });
+  }
+  function restartGame() {      // tillbaka till lobbyn: samma kod och samma spelare, men alla poäng och svar nollställs
+    clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false; clearFinale();
+    for (const node of Object.values(mediaNodes)) { try { if (node.pause) { node.pause(); node._limit = null; } } catch (e) {} }
+    for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
+    for (const p of Object.values(G.players)) { p.score = 0; p.answers = {}; p.streak = 0; }
+    G.qi = -1; G.vi = 0; G.step = 0; G.order = []; G.breakVotes = {}; G.startedAt = 0;
+    setPhase("lobby");
+  }
+
+  /* ---- media (ligger bara på värdens dator) ---- */
+  function onPickFiles(e) {
+    for (const f of e.target.files) mediaFiles[f.name.toLowerCase()] = URL.createObjectURL(f);
+    for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
+    render();
+  }
+  function mediaNode(qi, reveal) {
+    const key = qi + (reveal ? "r" : "");
+    if (mediaNodes[key]) return mediaNodes[key];
+    const m = QUIZ.questions[qi].media; if (!m) return null;
+    const url = mediaFiles[(reveal ? m.revealFile : m.file).toLowerCase()];
+    let node;
+    if (!url) node = h("div", { class: "ph" }, m.type === "image" ? "Bilden är inte inläst" : "Klippet är inte inläst");
+    else if (m.type === "image") { node = h("img", { src: url, alt: "" }); }
+    else {
+      node = h(m.type === "audio" ? "audio" : "video", { src: url, controls: true, playsinline: true, preload: "auto" });
+      node.addEventListener("loadedmetadata", () => { node.currentTime = m.start || 0; }, { once: true });
+    }
+    mediaNodes[key] = node; return node;
+  }
+  function playSpan(node, from, to) {
+    node._limit = (to === null || to === undefined) ? null : to;
+    node.currentTime = from || 0;
+    const p = node.play(); if (p && p.catch) p.catch(() => {});
+    const watch = () => {
+      if (node._limit === null || node.paused) return;
+      if (node.currentTime >= node._limit) { node.pause(); node._limit = null; return; }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  }
+  function mediaBlock(qi, small) {
+    const q = QUIZ.questions[qi], m = q.media; if (!m) return null;
+    if (q.art && !mediaFiles[m.file.toLowerCase()]) return null;      // bilden är inte inläst: visa illustrationen i stället
+    const revealClip = m.type !== "image" && m.revealFile && (G.phase === "reveal" || G.phase === "scores");
+    const node = mediaNode(qi, revealClip), rows = [];
+    const playable = node.tagName === "VIDEO" || node.tagName === "AUDIO";
+    if (playable) {
+      const t = h("span", { class: "muted", id: "clock" }, "");
+      node.ontimeupdate = () => { t.textContent = "tid " + node.currentTime.toFixed(1) + " s"; };
+      if (G.phase === "intro") rows.push(h("button", { class: "btn ghost", onclick: () => playSpan(node, m.start, m.stopAt) }, "▶ Spela klippet"));
+      if (G.phase === "reveal") rows.push(h("button", { class: "btn ghost", onclick: () => revealClip ? playSpan(node, 0, null) : playSpan(node, m.stopAt !== undefined ? m.stopAt : m.start, m.revealEnd) }, "▶ Spela facit"));
+      if (G.phase !== "answering") rows.push(t);
+    }
+    if (node.tagName === "IMG") {
+      const f = (G.phase === "reveal" && m.revealFile && mediaFiles[m.revealFile.toLowerCase()]) || mediaFiles[m.file.toLowerCase()];
+      if (node.getAttribute("src") !== f) node.setAttribute("src", f);
+    }
+    let pic = null;
+    if (node.tagName === "AUDIO" && q.art && ART[q.art]) { pic = h("div", { class: "audiopic" }); pic.innerHTML = ART[q.art](); }
+    return h("div", { class: "media" + (pic ? " audioq" : "") + (small ? (node.tagName === "IMG" || m.showAt === "answer" || m.revealFile ? " mid" : " small") : "") }, pic, node, rows.length ? h("div", { class: "row" }, rows) : null);
+  }
+
+  function artBlock(qi, small) {
+    const q = QUIZ.questions[qi]; if (!q.art || !ART[q.art]) return null;
+    const box = h("div", { class: "media art" + (small ? " small" : "") }); box.innerHTML = ART[q.art](); return box;
+  }
+  /* ---- lobbyn: spelarnas namn svävar runt som bubblor ---- */
+  const bubbles = {};
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let bubbleLayer = null, bubbleRaf = 0, bubbleT = 0;
+  function syncBubbles() {
+    if (!bubbleLayer) bubbleLayer = h("div", { class: "bubbles" });
+    const ids = Object.keys(G.players);
+    bubbleLayer.classList.toggle("many", ids.length > 12);
+    ids.forEach((pid, i) => {
+      let b = bubbles[pid];
+      if (!b) {
+        const inner = h("span", { class: "bub-in" }, ""), el = h("div", { class: "bub" }, inner);
+        b = bubbles[pid] = { el, inner, x: null, y: 0, vx: 0, vy: 0, w: 0, h: 0 }; bubbleLayer.append(el);
+      }
+      if (b.inner.textContent !== G.players[pid].name) b.inner.textContent = G.players[pid].name;
+      b.inner.style.background = colorOf(pid);
+      b.el.classList.toggle("off", !connOf[pid]);
+    });
+    for (const pid of Object.keys(bubbles)) if (!G.players[pid]) { bubbles[pid].el.remove(); delete bubbles[pid]; }
+    if (!bubbleRaf) { bubbleT = 0; bubbleRaf = requestAnimationFrame(stepBubbles); }
+  }
+  function stepBubbles(t) {
+    bubbleRaf = 0;
+    if (G.phase !== "lobby" || !bubbleLayer) return;
+    if (!bubbleLayer.isConnected) { bubbleRaf = requestAnimationFrame(stepBubbles); return; }
+    const dt = bubbleT ? Math.min(0.05, (t - bubbleT) / 1000) : 0; bubbleT = t;
+    const W = bubbleLayer.clientWidth, H = bubbleLayer.clientHeight, o = bubbleLayer.getBoundingClientRect();
+    const obstacles = [...bubbleLayer.parentElement.querySelectorAll(".qrbox, .hostbox, .tomte")].filter((e) => e.offsetWidth).map((e) => { const a = e.getBoundingClientRect(), pad = e.classList.contains("tomte") ? 4 : 16; return { x0: a.left - o.left - pad, y0: a.top - o.top - pad, x1: a.right - o.left + pad, y1: a.bottom - o.top + pad }; });
+    const hits = (b, r) => b.x < r.x1 && b.x + b.w > r.x0 && b.y < r.y1 && b.y + b.h > r.y0;
+    const list = Object.values(bubbles);
+    for (const b of list) {
+      b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+      if (b.x === null) {                       // ny bubbla: slumpad plats utanför QR-rutan
+        for (let k = 0; k < 60; k++) { b.x = Math.random() * Math.max(1, W - b.w); b.y = Math.random() * Math.max(1, H - b.h); if (!obstacles.some((r) => hits(b, r))) break; }
+        const a = Math.random() * 6.283, sp = still ? 0 : 24 + Math.random() * 26; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+      }
+      const spd = Math.hypot(b.vx, b.vy); if (spd > 55) { b.vx *= 0.975; b.vy *= 0.975; }      // knuffade bubblor lugnar ner sig igen
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } else if (b.x + b.w > W) { b.x = W - b.w; b.vx = -Math.abs(b.vx); }
+      if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } else if (b.y + b.h > H) { b.y = H - b.h; b.vy = -Math.abs(b.vy); }
+      for (const r of obstacles) if (hits(b, r)) {      // studsa mot QR-rutan
+        const dl = b.x + b.w - r.x0, dr = r.x1 - b.x, du = b.y + b.h - r.y0, dd = r.y1 - b.y, m = Math.min(dl, dr, du, dd);
+        if (m === dl) { b.x -= dl; b.vx = -Math.abs(b.vx); } else if (m === dr) { b.x += dr; b.vx = Math.abs(b.vx); }
+        else if (m === du) { b.y -= du; b.vy = -Math.abs(b.vy); } else { b.y += dd; b.vy = Math.abs(b.vy); }
+      }
+    }
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {      // bubblor studsar mjukt mot varandra
+      const a = list[i], b = list[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox <= 0 || oy <= 0) continue;
+      if (ox < oy) { const s = a.x < b.x ? -1 : 1; a.x += s * ox / 2; b.x -= s * ox / 2; const v = a.vx; a.vx = b.vx; b.vx = v; if (Math.sign(a.vx) !== s && a.vx) a.vx = -a.vx; if (Math.sign(b.vx) === s && b.vx) b.vx = -b.vx; }
+      else { const s = a.y < b.y ? -1 : 1; a.y += s * oy / 2; b.y -= s * oy / 2; const v = a.vy; a.vy = b.vy; b.vy = v; if (Math.sign(a.vy) !== s && a.vy) a.vy = -a.vy; if (Math.sign(b.vy) === s && b.vy) b.vy = -b.vy; }
+    }
+    for (const b of list) b.el.style.transform = "translate(" + b.x.toFixed(1) + "px," + b.y.toFixed(1) + "px)";
+    bubbleRaf = requestAnimationFrame(stepBubbles);
+  }
+  /* ---- lobbyn: snöbollar från mobilerna ---- */
+  const snowLayer = h("div", { class: "snowfx" }), lastSnow = {}, SNOW_PHASES = ["lobby", "scores", "final"];
+  const tomteLayer = h("div", { class: "tomtes" }, [[11, 36], [89, 38], [27, 79], [80, 80]].map(([x, y]) => {
+    const el = h("div", { class: "tomte", style: "left:" + x + "%;top:" + y + "%" }); el._home = [x, y]; el.innerHTML = TOMTE_SVG; return el; }));
+  // Variantens katt tittar fram bakom QR-koden då och då i lobbyn: uppåt, åt höger eller åt vänster.
+  const catEl = VCONF.cat ? h("img", { class: "peekcat", alt: "" }) : null; let catTimer = null;
+  function catPeek() {
+    clearTimeout(catTimer); catTimer = setTimeout(catPeek, 7000 + Math.random() * 9000);
+    const src = mediaFiles[VCONF.cat], box = catEl.parentElement, qr = box && box.querySelector(".qr");
+    if (!src || !qr || !catEl.isConnected || G.phase !== "lobby" || catEl.classList.contains("out") || !catEl.naturalWidth && catEl.src) return;
+    if (catEl.src !== src) { catEl.src = src; catEl.onload = () => { clearTimeout(catTimer); catTimer = setTimeout(catPeek, 600); }; return; }
+    const w = qr.offsetWidth * 0.8, hgt = w * catEl.naturalHeight / catEl.naturalWidth, vis = 0.56;
+    const dir = ["up", "right", "left"][Math.floor(Math.random() * 3)], side = (Math.random() - 0.5) * (dir === "up" ? qr.offsetWidth - w : qr.offsetHeight - w) * 0.8;
+    const rot = dir === "up" ? 0 : dir === "right" ? 90 : -90, reach = (dir === "up" ? qr.offsetHeight : qr.offsetWidth) / 2 + hgt * (vis - 0.5);
+    const cx = qr.offsetLeft + qr.offsetWidth / 2 + (dir === "up" ? side : 0), cy = qr.offsetTop + qr.offsetHeight / 2 + (dir === "up" ? 0 : side);
+    catEl.style.width = w + "px"; catEl.style.left = (cx - w / 2) + "px"; catEl.style.top = (cy - hgt / 2) + "px";
+    const at = (d) => "translate(" + (dir === "right" ? d : dir === "left" ? -d : 0) + "px," + (dir === "up" ? -d : 0) + "px) rotate(" + rot + "deg)";
+    catEl.style.transition = "none"; catEl.style.transform = at(0); void catEl.offsetWidth; catEl.style.transition = "";
+    catEl.classList.add("out"); catEl.style.transform = at(reach); catEl.dataset.dir = dir;
+    if (window.__peeks) window.__peeks.push(dir);
+    setTimeout(() => { catEl.classList.remove("out"); catEl.style.transform = at(0); }, 2600 + Math.random() * 1400);
+  }
+  if (catEl) catTimer = setTimeout(catPeek, 3500);
+  function tomteOuch(el) {       // tomten rycker till, blundar hårt och tar ett litet kliv åt sidan (aldrig långt från sin plats). Inget eget ljud.
+    el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+    const [hx, hy] = el._home, a = Math.random() * Math.PI * 2;
+    el.style.left = (hx + Math.cos(a) * 2.2).toFixed(2) + "%"; el.style.top = (hy + Math.sin(a) * 2.6).toFixed(2) + "%";
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("hit"), 700);
+  }
+  function throwSnowball(pid) {      // tillåtet i lobbyn, vid topplistan och under prisutdelningen
+    const now = Date.now(), box = stage;
+    if (!SNOW_PHASES.includes(G.phase) || now - (lastSnow[pid] || 0) < 300) return;
+    lastSnow[pid] = now;
+    const W = box.clientWidth, H = box.clientHeight, o = box.getBoundingClientRect(), qrEl = box.querySelector(".qrbox"), qr = qrEl ? qrEl.getBoundingClientRect() : null;
+    let tx = 0, ty = 0, victim = null;
+    const toms = G.phase === "lobby" ? [...tomteLayer.children].filter((e) => e.isConnected && e.offsetWidth) : [];
+    if (toms.length && Math.random() < 0.55) {       // drygt hälften av bollarna siktar på en tomte
+      victim = toms[Math.floor(Math.random() * toms.length)]; const r = victim.getBoundingClientRect();
+      tx = r.left - o.left + r.width * (0.3 + Math.random() * 0.4); ty = r.top - o.top + r.height * (0.22 + Math.random() * 0.45);
+    } else {
+      for (let k = 0; k < 40; k++) {          // annars var som helst utom över QR-koden
+        tx = 70 + Math.random() * (W - 140); ty = 60 + Math.random() * (H - 150);
+        if (!qr || !(tx > qr.left - o.left - 70 && tx < qr.right - o.left + 70 && ty > qr.top - o.top - 70 && ty < qr.bottom - o.top + 70)) break;
+      }
+      victim = toms.find((e) => { const r = e.getBoundingClientRect(); return tx > r.left - o.left && tx < r.right - o.left && ty > r.top - o.top && ty < r.bottom - o.top; }) || null;
+    }
+    const sx = W * (0.1 + Math.random() * 0.8), sy = H + 70, mx = (sx + tx) / 2, my = Math.min(ty, H * 0.5) - 60 - Math.random() * 120;
+    const col = colorOf(pid), ball = h("div", { class: "snowball" });
+    ball.style.background = "radial-gradient(circle at 35% 30%, rgba(255,255,255,.95) 0 14%, rgba(255,255,255,.35) 34%, " + col + " 68%)"; ball.style.backgroundColor = col;
+    snowLayer.append(ball); SNOWFX.toss();
+    const land = () => {
+      ball.remove(); if (!SNOW_PHASES.includes(G.phase)) return;
+      SNOWFX.hit(); if (victim && G.phase === "lobby") tomteOuch(victim);
+      const tag = h("span", {}, G.players[pid] ? G.players[pid].name : ""); tag.style.background = col;
+      const sp = h("div", { class: "snowsplat pop" }, splatNode(col, 100 + Math.random() * 70), tag);
+      sp.style.left = tx + "px"; sp.style.top = ty + "px"; snowLayer.append(sp);
+      setTimeout(() => sp.classList.add("melt"), 3200); setTimeout(() => sp.remove(), 4800);
+      const old = snowLayer.querySelectorAll(".snowsplat"); for (let k = 0; k < old.length - 40; k++) old[k].remove();
+      if (G.phase === "lobby") for (const b of Object.values(bubbles)) {      // namnbubblor i närheten får en knuff
+        if (b.x === null) continue; const dx = b.x + b.w / 2 - tx, dy = b.y + b.h / 2 - ty, d = Math.hypot(dx, dy) || 1;
+        if (d < 260) { const k = 230 * (1 - d / 260); b.vx += dx / d * k; b.vy += dy / d * k; }
+      }
+    };
+    if (!ball.animate) { ball.style.transform = "translate(" + tx + "px," + ty + "px)"; setTimeout(land, 300); return; }
+    ball.animate([{ transform: "translate(" + sx + "px," + sy + "px) scale(2.6) rotate(0deg)" },
+      { transform: "translate(" + mx + "px," + my + "px) scale(1.6) rotate(220deg)", offset: 0.55 },
+      { transform: "translate(" + tx + "px," + ty + "px) scale(0.75) rotate(400deg)" }], { duration: 520 + Math.random() * 160, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" }).onfinish = land;
+  }
+  /* ---- rendering ---- */
+  function answersGrid(q, reveal) {
+    const counts = [0, 0, 0, 0];
+    if (reveal) for (const p of Object.values(G.players)) { const an = p.answers[G.qi]; if (an) counts[an.choice]++; }
+    return h("div", { class: "grid" }, q.a.map((t, i) =>
+      h("div", { class: "ans a" + i + (reveal ? (i === q.correct ? " right" : " dimmed") : "") },
+        h("span", { class: "shape" }, SHAPES[i]), h("span", {}, t), reveal ? h("span", { class: "cnt" }, counts[i]) : null)));
+  }
+  function playerChips() {
+    const ids = Object.keys(G.players);
+    if (!ids.length) return h("span", { class: "muted" }, "Väntar på spelare…");
+    return h("div", { class: "chips", id: "chips" }, ids.map((pid) => h("span", { class: "chip" + (connOf[pid] ? "" : " off") }, G.players[pid].name)));
+  }
+  function board(limit) {
+    const r = ranking().slice(0, limit || 99);
+    if (!r.length) return h("p", { class: "muted" }, "Inga spelare anslutna. Quizet går att köra ändå, utan poäng.");
+    return h("div", { class: "board" }, r.map((p, i) => h("div", { class: "rowp" + (i === 0 ? " first" : "") },
+      h("span", { class: "pos" }, i + 1), h("span", {}, p.name), h("span", { class: "pts" }, p.score))));
+  }
+  function qrNode() {
+    const box = h("div", { class: "qr" });
+    try { const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make(); box.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); }
+    catch (e) { box.textContent = "QR-koden kunde inte skapas."; box.style.color = "#000"; }
+    return box;
+  }
+  function setStage(...nodes) { stage.replaceChildren(...nodes.flat().filter((x) => x !== null && x !== undefined && x !== false), snowLayer); }
+  function drawingCard(sub, big) {
+    const W = big ? 600 : 300, src = strokeCanvas(sub.an.strokes, W, PEN, ERASER), k = W / 1000;
+    const c = h("canvas", { class: "dcanvas" + (big ? " big" : ""), width: W, height: src.height }), ctx = c.getContext("2d");
+    ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, src.height); ctx.drawImage(src, 0, 0);
+    const info = sub.an.info || {};
+    ctx.strokeStyle = "#d1902a"; ctx.lineWidth = big ? 3 : 2; ctx.setLineDash([8, 6]);
+    for (const b of info.balls || []) { ctx.beginPath(); ctx.arc(b.cx * k, b.cy * k, b.d / 2 * k, 0, 7); ctx.stroke(); }
+    const pct = (v) => Math.round(v * 100) + " %";
+    const line = info.found === 3 ? "Mitten " + pct(info.r2) + " · toppen " + pct(info.r3) + " av bottenbollen (mål 67 % och 33 %)"
+      : "Hittade bara " + (info.found || 0) + " av 3 bollar";
+    return h("div", { class: "dcard" }, c, h("div", { class: "dname" }, h("span", {}, sub.name), h("span", { class: "pts" }, sub.an.score + " / 100")), h("div", { class: "muted" }, line));
+  }
+  function drawReveal() {
+    const subs = drawSubs(), step = G.step || 0;
+    if (!subs.length) return [h("p", { class: "muted" }, "Ingen hann rita något.")];
+    if (subs.length === 1) return [drawingCard(subs[0], true)];
+    if (step === 0) return [h("h1", { class: "bigword festive" }, "Sämst"), drawingCard(subs[0], true)];
+    if (step === 1) return [h("h1", { class: "bigword festive" }, "Bäst"), drawingCard(subs[subs.length - 1], true)];
+    return [h("div", { class: "qnum" }, "Alla snögubbar"), h("div", { class: "gallery" }, subs.slice().reverse().map((s) => drawingCard(s, false)))];
+  }
+  function render() {
+    clearInterval(tickTimer);
+    const q = QUIZ.questions[G.qi];
+    prog.textContent = q && G.phase !== "final" ? (isBreak(q) ? "Paus" : "Fråga " + qNo(G.qi) + " av " + QN) : "";
+    nextBtn.style.display = G.phase === "final" ? "none" : "";
+    restartBtn.style.display = G.phase === "lobby" ? "none" : "";
+    const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote";
+    const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
+      isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || "") : null] : [];
+    if (G.phase === "lobby") {
+      nextBtn.textContent = "Starta quizet";
+      const files = [...new Set(QUIZ.questions.flatMap((x) => x.media ? [x.media.file, x.media.revealFile].filter(Boolean) : []).concat([SOUNDS.lobby, SOUNDS.intro, SOUNDS.answer], SOUNDS.votes))];
+      syncBubbles();
+      const count = Object.keys(G.players).length, addr = baseUrl().replace(/^https?:\/\//, "").replace(/\/$/, "");
+      setStage(h("div", { class: "lobby2" }, tomteLayer, bubbleLayer,
+        h("div", { class: "qrbox" },
+          h("h1", { class: "festive", style: "margin:0;font-size:3rem;color:var(--gold)" }, "Skanna och gå med"),
+          catEl, qrNode(),
+          h("div", { class: "muted" }, "eller gå till ", h("b", {}, addr), " och skriv ", h("b", { class: "code" }, G.code)),
+          h("div", { class: "lobbycount" }, count ? count + (count === 1 ? " spelare är med" : " spelare är med") : "Väntar på spelare…"),
+          location.protocol === "file:" && !LOCAL ? h("div", { class: "warn" }, "Sidan är öppnad som lokal fil. Mobilerna kan bara gå med när sidan ligger på en webbadress.") : null),
+          h("details", { class: "hostbox", open: boxOpen, ontoggle: (e) => { boxOpen = e.target.open; } },
+            h("summary", {}, "Värdens inställningar · " + files.filter((f) => mediaFiles[f.toLowerCase()]).length + " av " + files.length + " mediafiler inlästa"),
+          h("div", { class: "card", style: "width:100%" },
+            h("b", {}, "Klipp och bilder"), h("span", { class: "muted" }, vault ? "Filerna läses in automatiskt. Här kan du byta ut en fil från den här datorn." : "Välj alla mediafiler på en gång. De stannar på den här datorn."),
+            h("input", { type: "file", multiple: true, accept: "video/*,audio/*,image/*", onchange: onPickFiles }),
+            h("div", { class: "medialist" }, files.map((f) => h("span", { class: mediaFiles[f.toLowerCase()] ? "ok" : "" }, (mediaFiles[f.toLowerCase()] ? "✓ " : "○ ") + f)))),
+          h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" }, h("button", { class: "btn ghost", onclick: resetGame }, "Nollställ spelet"),
+            h("button", { class: "btn ghost", onclick: () => window.open(withLocal(baseUrl() + "?spela=" + G.code + "&bots=14"), "julquizbots", "popup,width=460,height=420") }, "Testa med 14 bottar")))));
+    } else if (G.phase === "intro" && isBreak(q)) {
+      nextBtn.textContent = "Spela";
+      setStage(h("div", { class: "media", style: "gap:22px" }, h("div", { class: "qnum" }, "Paus"),
+        h("h1", { class: "qtext festive", style: "font-size:clamp(3rem,7vw,6rem);color:var(--gold)" }, q.q),
+        h("p", { style: "font-size:1.7rem;margin:0;text-align:center" }, q.sub || ""),
+        h("span", { class: "probadge" }, "PRO")));
+    } else if (G.phase === "breakplay") {
+      nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Fortsätt spelet";
+      const node = mediaNode(G.qi); node.classList.add("breakclip");
+      splashLayer = h("div", { class: "splashes" });
+      setStage(h("div", { class: "qnum" }, q.prompt || q.q),
+        h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, node)),
+        h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
+      for (const v of Object.values(G.breakVotes[G.qi] || {})) addSplash(v, false, true);
+    } else if (G.phase === "intro") {
+      nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
+      const visual = (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false);
+      setStage(h("div", { class: "introwrap" + (visual ? " hasmedia" : "") }, head, visual));       // frågan stort och mitt på skärmen
+    } else if (G.phase === "answering") {
+      nextBtn.textContent = isDraw ? "Avsluta ritandet" : "Avsluta svarstiden";
+      setStage(head, mediaBlock(G.qi, true) || artBlock(G.qi, true), h("div", { class: "timer", id: "timer", style: isDraw ? "font-size:7rem" : null }, ""), isDraw ? null : answersGrid(q, false));
+      tickTimer = setInterval(tick, 200);
+    } else if (G.phase === "voteintro") {
+      nextBtn.textContent = "Börja rösta";
+      setStage(h("div", { class: "qnum" }, q.q.split("\n")[0]), h("h1", { class: "qtext" }, "Dags att rösta!"),
+        h("p", { class: "muted", style: "font-size:1.4rem;margin:0;text-align:center;max-width:26em" }, "Varje teckning visas i " + VOTE_SECONDS + " sekunder. Rösta på mobilen med färgen som passar. Du kan ändra dig tills tiden är slut, men inte rösta på din egen."),
+        h("div", { class: "votekey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, h("b", {}, o.n), h("span", {}, o.v)))));
+    } else if (G.phase === "voting") {
+      nextBtn.textContent = G.vi === G.order.length - 1 ? "Visa resultatet" : "Nästa teckning";
+      const p = G.players[G.order[G.vi]], an = p.answers[G.qi];
+      splashLayer = h("div", { class: "splashes" });
+      setStage(h("div", { class: "qnum" }, q.q.split("\n")[0] + " · teckning " + (G.vi + 1) + " av " + G.order.length),
+        h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, sketch(an.strokes, 700, "dcanvas vote"), h("div", { class: "dname" }, p.name))),
+        h("div", { class: "legend" }, h("b", { id: "vtimer", style: "color:var(--gold);font-size:1.6rem;min-width:1.5em;text-align:center" }, ""), VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
+      voteSplats = {};
+      for (const [vp, v] of Object.entries(an.votes)) voteSplats[vp] = addSplash(v, false);
+      tickTimer = setInterval(tick, 200);
+    } else if (G.phase === "reveal") {
+      nextBtn.textContent = G.qi === N - 1 ? "Slutresultat" : "Topplista";
+      if (isVote) setStage(voteReveal());
+      else if (isDraw) {
+        const many = drawSubs().length > 1, step = G.step || 0;
+        if (many && step === 0) nextBtn.textContent = "Visa den bästa";
+        else if (many && step === 1) nextBtn.textContent = "Visa alla";
+        setStage(drawReveal());
+      } else setStage(head, mediaBlock(G.qi, true) || artBlock(G.qi, true), answersGrid(q, true));
+    } else if (G.phase === "scores") {
+      nextBtn.textContent = "Nästa fråga";
+      setStage(h("h1", { class: "qtext" }, "Topplista"), board(5));
+    } else if (G.phase === "final") {
+      setStage(finalView(!!G.finalDone));
+      if (!G.finalDone) runFinale();
+    }
+    tick();
+  }
+  function refreshPlayers() { if (G.phase === "lobby") render(); else tick(); }
+  function tick() {
+    const online = Object.keys(connOf).length, all = Object.keys(G.players).length;
+    let s = netStatus + " · " + online + " anslutna" + (all > online ? " (" + (all - online) + " frånkopplade)" : "");
+    if (G.phase === "answering") {
+      const q = QUIZ.questions[G.qi], left = Math.max(0, Math.ceil((G.startedAt + q.time * 1000 - Date.now()) / 1000));
+      const t = document.getElementById("timer"); if (t) t.textContent = left;
+      const done = Object.values(G.players).filter((p) => p.answers[G.qi]).length;
+      s += " · " + done + " av " + Math.max(online, done) + " har svarat";
+    }
+    if (G.phase === "breakplay") s += " · " + Object.keys(G.breakVotes[G.qi] || {}).length + " av " + online + " har tyckt till";
+    if (G.phase === "voting") {
+      const artist = G.order[G.vi], votes = G.players[artist].answers[G.qi].votes;
+      const voters = Object.keys(connOf).filter((pid) => pid !== artist).length, done = Object.keys(votes).length;
+      s += " · " + done + " av " + Math.max(voters, done) + " har röstat";
+      const vt = document.getElementById("vtimer"); if (vt) vt.textContent = Math.max(0, Math.ceil(((G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now()) / 1000));
+    }
+    status.textContent = s;
+  }
+  render(); updateMusic(false);
+  if (G.phase === "voting") startVoteClock();      // värdsidan laddades om mitt i röstningen: ge teckningen full tid igen
+  if (vault) (async () => {      // hämta och lås upp mediafilerna en i taget i bakgrunden
+    for (const [name, info] of Object.entries(vault.index)) {
+      try {
+        const r = await fetch(ROOT + "media/" + info.f); if (!r.ok) throw new Error("saknas");
+        const plain = await unseal(vault.key, new Uint8Array(await r.arrayBuffer()));
+        if (!mediaFiles[name]) mediaFiles[name] = URL.createObjectURL(new Blob([plain], { type: info.mime }));
+      } catch (e) { netStatus = "Kunde inte läsa in en mediafil"; }
+      for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
+      if (G.phase === "lobby" || G.phase === "intro") render();
+      updateMusic(false);
+    }
+  })();
+}
+
+/* ============================ Spelare ============================ */
+function runPlayer(code) {
+  // Mobilen minns vem man är i just det här spelet (spelkoden). Samma kod: man skickas rakt in igen med samma namn och poäng.
+  // Ny kod, alltså ett nollställt spel: man får välja namn på nytt.
+  const saved = store.get("julquiz-me"), known = saved && saved.code === code && typeof saved.pid === "string" && saved.name;
+  const pid = known ? saved.pid : "u" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let name = known ? saved.name : "", S = null, net = null, connected = false, note = "", picked = null, barTimer = null;
+  let strokes = [], drawQi = -1, tool = 0, color = 0, sent = false, lastKey = "", editing = false;
+  function sendDrawing() { if (sent || drawQi < 0) return; sent = true; picked = true; net.send({ t: "draw", pid, qi: drawQi, strokes }); }
+
+  function askName() {
+    const inp = nameField(name), left = h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken");
+    const go = () => { const v = clipName(inp.value); if (!v) return; name = v; store.set("julquiz-me", { code, pid, name }); start(); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    show(h("div", { class: "center" }, h("h1", { class: "festive", style: "margin:0;color:var(--gold);font-size:3rem" }, QUIZ.title),
+      h("div", { class: "card" }, h("b", {}, "Vad heter du?"), inp, left, h("button", { class: "btn", onclick: go }, "Gå med")),
+      h("span", { class: "muted" }, "Spelkod " + code)));
+    inp.focus();
+  }
+  function start() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+    render();
+    net = playerTransport(code, {
+      onOpen() {
+        connected = true; note = ""; net.send({ t: "join", pid, name }); if (!S) render();
+        setTimeout(() => { if (!S) { note = "Får inget svar från värden. Kontrollera spelkoden och att värdsidan är öppen."; render(); } }, 7000);
+      },
+      hb() { return { t: "hb", pid }; },
+      onClose() { connected = false; note = "Tappade kontakten. Ansluter igen…"; render(); },
+      onError(msg) { note = msg; render(); },
+      onMsg(m) {
+        if (m && m.t === "reset") {        // värden har nollställt spelet: glöm spelaren och gå till det nya spelets namnruta
+          store.del("julquiz-me");
+          if (/^[A-Z]{4}$/.test(m.code || "")) location.replace(withLocal(baseUrl() + "?spela=" + m.code)); else location.reload();
+          return;
+        }
+        if (m && m.t === "who") { net.send({ t: "join", pid, name }); return; }
+        if (m && m.t === "collect") { if (m.qi === drawQi && !sent) { sendDrawing(); render(); } return; }
+        if (!m || m.t !== "state" || !m.per) return;
+        const mine = m.per[pid];
+        if (!mine) { net.send({ t: "join", pid, name }); return; }          // värden känner inte igen oss: gå med igen
+        const st = Object.assign({}, m, mine); delete st.per;
+        if (st.phase !== "lobby") editing = false;                      // spelet hann börja: namnrutan stängs och man är kvar i spelet
+        else if (typeof mine.name === "string" && mine.name && mine.name !== name && !editing) { name = mine.name; store.set("julquiz-me", { code, pid, name }); }
+        if (editing && st.phase === "lobby") { S = st; return; }       // rita inte om medan man skriver sitt nya namn
+        st.endAt = Date.now() + (st.remaining || 0);   // fast sluttid, så att tidsraden inte börjar om när sidan ritas om
+        const key = st.phase + "/" + st.qi + "/" + (st.vi === undefined ? "" : st.vi);
+        if (key !== lastKey) { picked = null; lastKey = key; }
+        if (st.answered !== null && st.answered !== undefined) picked = st.answered;
+        if (st.phase === "lobby") { drawQi = -1; strokes = []; sent = false; }           // spelet har börjat om
+        if (st.type !== "quiz" && st.phase === "answering" && drawQi !== st.qi) { drawQi = st.qi; strokes = []; sent = false; tool = 0; color = 0; }
+        S = st; render();
+      },
+    });
+  }
+  function answer(i) {
+    if (picked !== null || !S || S.phase !== "answering") return;
+    picked = i; net.send({ t: "answer", pid, qi: S.qi, choice: i }); render();
+  }
+  let lastThrow = 0;
+  function snowButton(small) {     // snöbollsknappen: lobbyn, topplistan och prisutdelningen
+    const b = h("button", { class: "snowbtn" + (small ? " small" : ""), "aria-label": "Kasta snöboll" });
+    const col = (S && S.c) || "#9fb7c6";
+    b.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="42" r="30" fill="' + col + '"/><circle cx="40" cy="42" r="30" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="3"/>' +
+      '<ellipse cx="30" cy="31" rx="12" ry="8" fill="#fff" opacity=".55" transform="rotate(-30 30 31)"/><circle cx="52" cy="54" r="3" fill="#fff" opacity=".3"/><circle cx="35" cy="60" r="2.2" fill="#fff" opacity=".3"/></svg>';
+    b.addEventListener("click", () => throwSnow(b)); return b;
+  }
+  function throwSnow(btn) {       // snöboll på tv:n medan man väntar i lobbyn
+    const now = Date.now(); if (now - lastThrow < 400 || !S || !["lobby", "scores", "final"].includes(S.phase)) return; lastThrow = now;
+    net.send({ t: "snow", pid });
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    btn.classList.add("thrown"); setTimeout(() => btn.classList.remove("thrown"), 160);
+  }
+  function vote(v) {
+    if (!S) return;
+    if (S.phase === "breakplay") { if (picked !== null) return; picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: -1, v }); render(); return; }
+    if (S.phase !== "voting" || S.artist === pid || picked === v || Date.now() > S.endAt) return;       // rösten får ändras tills tiden är slut
+    picked = v; net.send({ t: "vote", pid, qi: S.qi, vi: S.vi, v }); render();
+  }
+  function render() {
+    clearInterval(barTimer);
+    const top = h("div", { class: "top" }, h("span", {}, name), h("span", {}, S ? S.score + " p" : ""));
+    const wrap = (...k) => show(h("div", { class: "player" }, top, ...k, note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
+    const mid = (...k) => h("div", { class: "center", style: "flex:1;min-height:0" }, ...k);
+    if (!S) return wrap(mid(h("div", { class: "big" }, connected ? "Ansluten" : "Ansluter…"), h("span", { class: "muted" }, "Spelkod " + code)));
+    if (S.phase === "lobby" && editing) {
+      const inp = nameField(name);
+      const done = (v) => { editing = false; if (v && v !== name && S && S.phase === "lobby") { name = v; store.set("julquiz-me", { code, pid, name }); net.send({ t: "rename", pid, name }); } render(); };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") done(clipName(inp.value)); });
+      wrap(mid(h("div", { class: "card" }, h("b", {}, "Byt namn"), inp, h("span", { class: "muted", style: "font-size:.9rem" }, "Högst " + NAME_MAX + " tecken. Du är kvar i spelet under tiden."),
+        h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn", style: "flex:1", onclick: () => done(clipName(inp.value)) }, "Spara"), h("button", { class: "btn ghost", onclick: () => done(null) }, "Avbryt")))));
+      inp.focus(); return;
+    }
+    if (S.phase === "lobby") return wrap(mid(h("div", { class: "big" }, "Du är med!"), h("div", { class: "namepill", style: "background:" + (S.c || "#c8102e") }, name), h("span", { class: "muted" }, "Titta på tv:n. Quizet börjar snart."),
+      snowButton(false),
+      h("button", { class: "btn ghost", onclick: () => { editing = true; render(); } }, "Byt namn")));
+    if (S.phase === "intro" && S.type !== "break") return wrap(mid(h("span", { class: "muted" }, "Fråga " + S.no + " av " + S.total + (S.double ? " · dubbla poäng" : "")), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, "Titta på tv:n…")));
+    if (S.phase === "intro" && S.type === "break") return wrap(mid(h("span", { class: "muted" }, "Paus"), h("div", { class: "big serif" }, S.q), h("span", { class: "muted" }, S.sub || "")));
+    if (S.phase === "breakplay") return wrap(h("div", { class: "pq serif" }, S.prompt || "Vad tycker du?"),
+      h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " unpicked"),
+        style: "background:" + o.c + ";color:" + o.ink, disabled: picked !== null, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
+      picked !== null ? h("div", { class: "muted", style: "text-align:center" }, "Tack! Inga poäng den här gången.") : null);
+    if (S.phase === "voteintro") return wrap(h("div", { class: "pq serif" }, "Dags att rösta!"),
+      h("div", { class: "muted", style: "text-align:center" }, "Varje teckning visas i " + VOTE_SECONDS + " sekunder på tv:n. Välj färgen som passar. Du kan ändra dig tills tiden är slut."),
+      h("div", { class: "pkey" }, VOTE.map((o) => h("div", { style: "background:" + o.c + ";color:" + o.ink }, o.n))));
+    if (S.phase === "voting") {
+      const own = S.artist === pid, fill = h("i"), end = S.endAt;
+      const upd = () => { fill.style.width = Math.max(0, Math.min(100, (end - Date.now()) / S.time * 100)) + "%"; };
+      upd(); barTimer = setInterval(upd, 100);
+      return wrap(h("div", { class: "pq serif" }, own ? "Din teckning visas nu" : "Vad tycker du om teckningen?"),
+        h("div", { class: "muted", style: "text-align:center" }, "Teckning " + (S.vi + 1) + " av " + S.vn), h("div", { class: "bar" }, fill),
+        own ? mid(h("div", { class: "big" }, "Du kan inte rösta på din egen."), h("span", { class: "muted" }, "Titta på tv:n och se vad de andra tycker."))
+          : h("div", { class: "vgrid" }, VOTE.map((o) => h("button", { class: "vbtn" + (picked === null ? "" : picked === o.v ? " picked" : " dim"),
+              style: "background:" + o.c + ";color:" + o.ink, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
+        !own ? h("div", { class: "muted", style: "text-align:center" }, picked !== null ? "Du kan ändra dig tills tiden är slut." : "Välj en färg. Du kan ändra dig tills tiden är slut.") : null);
+    }
+    if (S.phase === "answering" && S.type !== "quiz") {
+      const colors = S.type === "vote";
+      const locked = sent || picked !== null;
+      const fill = h("i"), end = S.endAt;
+      const pad = h("canvas", { class: "pad" }), padwrap = h("div", { class: "padwrap" }, pad);
+      const mk = (label, on, fn) => h("button", { class: "tool" + (on ? " on" : ""), onclick: fn }, label);
+      show(h("div", { class: "player fixed" }, top, h("div", { class: "pq serif" }, S.q),
+        h("div", { class: "muted", style: "text-align:center;font-size:.9rem" }, S.hint || ""), h("div", { class: "bar" }, fill), padwrap,
+        !locked && colors ? h("div", { class: "swatches" }, DRAW_COLORS.map((c, i) => h("button", { class: "sw" + (tool === 0 && color === i ? " on" : ""), style: "background:" + c, "aria-label": "Färg " + (i + 1), onclick: () => { tool = 0; color = i; render(); } }))) : null,
+        locked ? h("div", { class: "muted", style: "text-align:center;padding:12px" }, "Inskickad! Vänta på resultatet…")
+          : h("div", { class: "tools" }, colors ? null : mk("Penna", tool === 0, () => { tool = 0; render(); }), mk("Sudd", tool === 1, () => { tool = 1; render(); }),
+              mk("Ångra", false, () => { strokes.pop(); render(); }), mk("Rensa", false, () => { strokes = []; render(); }),
+              h("button", { class: "tool", style: "background:var(--gold);color:#fff", onclick: () => { sendDrawing(); render(); } }, "Klar")),
+        note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
+      const w = Math.max(120, Math.floor(Math.min(padwrap.clientWidth, padwrap.clientHeight * 0.75)));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      pad.style.width = w + "px"; pad.style.height = Math.round(w * 1.333) + "px";
+      pad.width = Math.round(w * dpr); pad.height = Math.round(w * 1.333 * dpr);
+      const ctx = pad.getContext("2d"), k = pad.width / 1000;
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1c2b24";
+      for (const s of strokes) paintStroke(ctx, s, k, PEN, ERASER);
+      if (!locked) {
+        let cur = null;
+        const pos = (e) => { const r = pad.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.width * 1000)]; };
+        pad.onpointerdown = (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pos(e); cur = { e: tool, c: colors ? color : 0, p: [x, y] }; strokes.push(cur); paintStroke(ctx, cur, k, PEN, ERASER); };
+        pad.onpointermove = (e) => { if (!cur) return; const [x, y] = pos(e), p = cur.p, n = p.length; if (Math.abs(x - p[n - 2]) + Math.abs(y - p[n - 1]) < 6) return; paintStroke(ctx, { e: cur.e, c: cur.c, p: [p[n - 2], p[n - 1], x, y] }, k, PEN, ERASER); p.push(x, y); };
+        pad.onpointerup = pad.onpointercancel = () => { cur = null; };
+      }
+      const upd = () => { const left = end - Date.now(); fill.style.width = Math.max(0, Math.min(100, left / S.time * 100)) + "%"; if (left <= 0 && !sent) { sendDrawing(); render(); } };
+      upd(); barTimer = setInterval(upd, 100);
+      return;
+    }
+    if (S.phase === "answering") {
+      const fill = h("i"), end = S.endAt;
+      const upd = () => { fill.style.width = Math.max(0, Math.min(100, (end - Date.now()) / S.time * 100)) + "%"; };
+      upd(); barTimer = setInterval(upd, 100);
+      return wrap(h("div", { class: "pq serif" }, S.q), h("div", { class: "bar" }, fill),
+        h("div", { class: "pgrid" }, S.a.map((t, i) => h("button", { class: "pbtn a" + i + (picked === null ? "" : picked === i ? " picked" : " unpicked"), disabled: picked !== null, onclick: () => answer(i) },
+          h("span", { class: "shape" }, SHAPES[i]), h("span", {}, t)))),
+        picked !== null ? h("div", { class: "muted", style: "text-align:center" }, "Svar låst. Vänta på facit…") : null);
+    }
+    const boardRows = () => {          // fem namn runt en själv på topplistan
+      const b = S.board || [], me = S.rank - 1, start = Math.max(0, Math.min(me - 2, b.length - 5));
+      return h("div", { class: "prows" }, b.slice(start, start + 5).map((x, k) => h("div", { class: "prow" + (start + k === me ? " me" : "") },
+        h("span", { class: "pp" }, start + k + 1), h("span", { class: "pn" }, x[0]), h("span", { class: "ps" }, x[1] + " p"))));
+    };
+    if (S.phase === "scores") return wrap(mid(h("span", { class: "muted" }, "Topplistan"),
+      h("div", { class: "big" }, "Du ligger på plats " + S.rank + " av " + S.players), boardRows(), snowButton(true)));
+    if (S.phase === "reveal") {
+      const r = S.result || {};
+      if (r.vote) return wrap(mid(
+        r.missed ? h("div", { class: "big res-bad" }, "Ingen teckning") : h("div", { class: "big" }, "Din teckning kom på plats " + r.place + " av " + r.of),
+        r.missed ? null : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
+        h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players + " totalt")));
+      if (r.draw) {
+        const mine = !r.missed && drawQi === S.qi && strokes.length ? sketch(strokes, 420, "dcanvas") : null;
+        if (mine) mine.style.height = "40vh";
+        return wrap(mid(mine,
+          r.missed ? h("div", { class: "big res-bad" }, "Ingen teckning") : h("div", { class: "verdict" }, r.score + " / 100"),
+          r.missed ? null : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
+          h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players)));
+      }
+      const verdict = r.correct ? "Rätt svar!" : r.missed ? "Inget svar" : "Fel svar";
+      return wrap(h("div", { class: "verdict " + (r.correct ? "res-ok" : "res-bad") }, verdict),
+        h("div", { class: "big", style: "text-align:center" }, r.correct ? "+" + r.pts + " p" : "0 p"),
+        r.correct && r.bonus ? h("div", { style: "color:var(--gold);font-weight:700;text-align:center" }, "🔥 " + r.streak + " rätt i rad: +" + r.bonus + " i bonus") : null,
+        S.a ? h("div", { class: "pgrid reveal" }, S.a.map((t, i) => h("div", { class: "pbtn a" + i + (i === S.correct ? " correct" : " faded") + (i === r.choice && i !== S.correct ? " mine" : "") },
+          h("span", { class: "shape" }, SHAPES[i]), h("span", {}, t),
+          i === S.correct ? h("span", { class: "tag" }, "Rätt svar") : (i === r.choice ? h("span", { class: "tag" }, "Ditt svar") : null)))) : null,
+        h("span", { class: "muted", style: "text-align:center" }, "Plats " + S.rank + " av " + S.players));
+    }
+    if (S.phase === "final" && !S.finalDone) return wrap(mid(h("div", { style: "font-size:4rem" }, "🥁"), h("div", { class: "big" }, "Prisutdelning!"), h("span", { class: "muted" }, "Titta på tv:n…"), snowButton(false)));
+    if (S.phase === "final" && S.rank === 1) return wrap(mid(h("div", { style: "font-size:5rem;line-height:1" }, "👑"), h("div", { class: "verdict", style: "color:var(--gold)" }, "Du är Julmästaren!"), h("div", { class: "big" }, S.score + " poäng"), boardRows(), snowButton(true)));
+    if (S.phase === "final") return wrap(mid(h("span", { class: "muted" }, "Slutresultat"), h("div", { class: "big", style: "font-size:3rem;color:var(--gold)" }, "Plats " + S.rank), h("div", { class: "big" }, S.score + " poäng"), boardRows(), snowButton(true)));
+  }
+  if (name) start(); else askName();
+}
+
+/* ============================ Testbottar ============================ */
+// Öppnas med ?spela=KOD&bots=14. Bottarna går med, svarar, ritar och röstar slumpmässigt.
+function runBots(code, n) {
+  const status = h("div", { class: "muted" }, "Ansluter…"); let up = 0;
+  show(h("div", { class: "center" }, h("h1", { style: "margin:0;color:var(--gold)" }, "Testbottar"), h("div", { class: "big" }, n + " bottar · kod " + code), status,
+    h("span", { class: "muted" }, "Låt det här fönstret vara synligt. Bottarna svarar, ritar och röstar slumpmässigt.")));
+  const ring = (cx, cy, r, c) => { const p = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283; p.push(Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))); } return { e: 0, c, p }; };
+  const doodle = (colors) => {
+    const b = 180 + Math.random() * 120, m = b * (0.4 + Math.random() * 0.5), t = b * (0.2 + Math.random() * 0.4), x = 400 + Math.random() * 200;
+    const out = [ring(x, 1050, b, 0), ring(x + (Math.random() - .5) * 80, 1050 - b - m, m, 0), ring(x + (Math.random() - .5) * 80, 1050 - b - 2 * m - t, t, 0)];
+    if (colors) for (let i = 0; i < 6; i++) out.push(ring(150 + Math.random() * 700, 150 + Math.random() * 1000, 30 + Math.random() * 120, 1 + Math.floor(Math.random() * 8)));
+    return out;
+  };
+  for (let i = 0; i < n; i++) {
+    const pid = "bot" + i + "_" + Math.random().toString(36).slice(2, 8), name = "Bot " + (i + 1), planned = {}, sent = {};
+    const later = (key, min, max, fn) => { if (planned[key]) return; planned[key] = 1; setTimeout(() => { if (!sent[key]) { sent[key] = 1; fn(); } }, min + Math.random() * Math.max(0, max - min)); };
+    let first = true;
+    const net = playerTransport(code, {
+      onOpen() { if (first) { first = false; up++; status.textContent = up + " av " + n + " anslutna"; } net.send({ t: "join", pid, name }); },
+      hb() { return { t: "hb", pid }; },
+      onClose() {}, onError() {},
+      onMsg(m) {
+        if (!m) return;
+        if (m.t === "who") return net.send({ t: "join", pid, name });
+        if (m.t === "collect") { const k = "d" + m.qi; if (!sent[k]) { sent[k] = 1; net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(true) }); } return; }
+        if (m.t !== "state" || !m.per) return;
+        const me = m.per[pid]; if (!me) return net.send({ t: "join", pid, name });
+        if (m.phase === "lobby") {
+          for (const k of Object.keys(planned)) delete planned[k]; for (const k of Object.keys(sent)) delete sent[k];
+          for (let k = 0; k < 2; k++) setTimeout(() => net.send({ t: "snow", pid }), 1500 + Math.random() * 9000);
+        }
+        if (m.phase === "answering" && me.answered === null) {
+          if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
+          else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
+        }
+        if (m.phase === "breakplay" && me.answered === null) later("b" + m.qi, 1000, 9000, () => net.send({ t: "vote", pid, qi: m.qi, vi: -1, v: 1 + Math.floor(Math.random() * 6) }));
+        if (m.phase === "voting" && m.artist !== pid && me.answered === null) later("v" + m.qi + "_" + m.vi, 500, 4000, () => net.send({ t: "vote", pid, qi: m.qi, vi: m.vi, v: 1 + Math.floor(Math.random() * 6) }));
+      },
+    });
+  }
+}
+
+/* ============================ Versionskontroll ============================ */
+// GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
+// som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
+const BUILD = "20261214-162933";
+(async () => {
+  if (location.protocol === "file:" || LOCAL) return;
+  try {
+    const txt = await (await fetch(baseUrl() + "?nocache=" + Date.now(), { cache: "no-store" })).text();
+    const m = txt.match(/^const BUILD\s*=\s*"([0-9-]+)"/m);
+    if (m && m[1] !== BUILD && params.get("v") !== m[1]) { params.set("v", m[1]); params.delete("nocache"); location.replace(baseUrl() + "?" + params.toString()); }
+  } catch (e) {}
+})();
+
+/* ============================ Start ============================ */
+// Lås zoomen på mobilen: ingen nyp-zoom och ingen dubbeltryckszoom, så att man inte råkar trycka fel.
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+(function snow() {
+  const layer = h("div", { class: "snow", "aria-hidden": "true" });
+  for (let i = 0; i < 16; i++) {
+    const f = h("i", {}, "\u2744\uFE0E"), d = 14 + Math.random() * 16;
+    f.style.left = (Math.random() * 100) + "%"; f.style.fontSize = (10 + Math.random() * 18) + "px";
+    f.style.animationDuration = d + "s"; f.style.animationDelay = (-Math.random() * d) + "s";
+    layer.append(f);
+  }
+  document.body.prepend(layer);
+})();
+const joinCode = (params.get("spela") || "").trim().toUpperCase();
+const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
+if (params.has("host")) startHost();
+else if (/^[A-Z]{4}$/.test(joinCode) && botCount) runBots(joinCode, botCount);
+else if (/^[A-Z]{4}$/.test(joinCode)) runPlayer(joinCode);
+else runLanding();
+</script>
+</body>
+</html>
