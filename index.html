@@ -71,9 +71,20 @@
   .podtitle { font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; color: var(--brass); font-size: clamp(1.4rem, 2.4vw, 2.2rem); }
   .crown { font-size: clamp(3rem, 6vw, 5rem); line-height: 1; animation: crownbob 1.6s ease-in-out infinite; }
   @keyframes crownbob { 50% { transform: translateY(-8px) rotate(-4deg); } }
-  .finalrest { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; width: min(1200px, 100%); opacity: 0; transition: opacity .9s; }
+  .podium.many { flex: 1 0 auto; }
+  .podium.many .p1 .podbase { height: 13vh; } .podium.many .p2 .podbase { height: 9vh; } .podium.many .p3 .podbase { height: 5.5vh; }
+  .podium.many .podbase { font-size: clamp(1.6rem, 4vh, 2.8rem); padding-top: 2px; line-height: 1.15; } .podium.many .podwho { margin-bottom: 6px; gap: 1px; }
+  .podium.many .crown { font-size: clamp(2rem, 5vh, 3.6rem); } .podium.many .podpts { font-size: 1.1rem; }
+  .podium.many .podname { font-size: clamp(1.25rem, 3.4vh, 2.1rem); padding: 6px 20px; } .podium.many .p1 .podname { font-size: clamp(1.6rem, 4.6vh, 3rem); }
+  .podium.many .podtitle { font-size: clamp(1.2rem, 3vh, 1.9rem); line-height: 1.1; }
+  @media (max-height: 900px) { .podium.many .podtitle { display: none; } }
+  .finalrest { display: grid; grid-auto-flow: column; gap: 7px 12px; width: min(1500px, 100%); flex: 0 0 auto; opacity: 0; transition: opacity .9s; }
   .finalrest.show { opacity: 1; }
-  .finalrest .rowp { font-size: 1.1rem; padding: 8px 14px; }
+  .finalrest .rowp { font-size: clamp(1.05rem, 1.35vw, 1.45rem); padding: 7px 16px; border: 0; color: #fff; font-weight: 700; min-width: 0; gap: 10px; }
+  .finalrest.tight { gap: 7px 8px; } .finalrest.tight .rowp { font-size: clamp(.95rem, 1.12vw, 1.3rem); padding: 7px 11px; gap: 6px; } .finalrest.tight .rowp .pts { padding-left: 2px; }
+  .finalrest .rowp .pos { color: #fff; opacity: .85; width: auto; min-width: 2.6ch; }
+  .finalrest .rowp .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .finalrest .rowp .pts { font-weight: 600; opacity: .9; padding-left: 8px; }
   .shake { animation: shake .35s; }
   @keyframes shake { 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
   .fireworks { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
@@ -363,7 +374,8 @@ function h(tag, attrs, ...kids) {
 function show(...nodes) { app.replaceChildren(...nodes); }
 // Varje spelare får en egen färg på namnbubblan och snöbollarna. Alla är mörka nog för vit text.
 const PLAYER_COLORS = ["#c8102e", "#1f6b45", "#1f6fd1", "#7b3fc4", "#c2410c", "#0e7490", "#be185d", "#4d7c0f", "#92400e", "#1e3a8a",
-  "#a16207", "#0f766e", "#9d174d", "#5b21b6", "#b45309", "#15803d", "#0369a1", "#a21caf", "#44403c", "#6d28d9"];
+  "#a16207", "#0f766e", "#9d174d", "#5b21b6", "#b45309", "#15803d", "#0369a1", "#a21caf", "#44403c", "#6d28d9",
+  "#7c2d12", "#3f6212", "#155e75", "#831843"];
 const NAME_MAX = 12;
 function graphemes(t) {     // delar upp text i synliga tecken; en emoji (även sammansatt, med hudton eller flagga) blir ett tecken
   try { return Array.from(new Intl.Segmenter("sv", { granularity: "grapheme" }).segment(t), (x) => x.segment); }
@@ -1001,9 +1013,15 @@ function runHost(vault) {
         h("div", { class: "podbase" }, h("span", {}, place))); };
     if (!r.length) return [h("h1", { class: "qtext" }, "Slutresultat"), h("p", { class: "muted" }, "Inga spelare var med.")];
     return [h("h1", { class: "bigword festive", id: "finaltitle", style: "font-size:clamp(2.4rem,5vw,4.4rem)" }, done ? top[0].name + " är Julmästaren!" : "Prisutdelning"),
-      h("div", { class: "podium" }, pod(2), pod(1), pod(3)),
-      r.length > 3 ? h("div", { class: "finalrest" + (done ? " show" : ""), id: "finalrest" }, r.slice(3).map((p, i) => h("div", { class: "rowp" }, h("span", { class: "pos" }, i + 4), h("span", {}, p.name), h("span", { class: "pts" }, p.score)))) : null,
+      h("div", { class: "podium" + (r.length > 3 ? " many" : "") }, pod(2), pod(1), pod(3)),
+      r.length > 3 ? restList(r.slice(3), done) : null,
       h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn ghost", onclick: () => { clearFinale(); G.finalDone = false; saveNow(); render(); pushAll(); updateMusic(false); } }, "Visa prisutdelningen igen"))];
+  }
+  function restList(rest, done) {      // alla från plats 4 och nedåt, i spelarnas färger; läses kolumn för kolumn uppifrån och ner
+    const cols = Math.min(5, Math.ceil(rest.length / 5)), rows = Math.ceil(rest.length / cols);
+    const box = h("div", { class: "finalrest" + (cols >= 5 ? " tight" : "") + (done ? " show" : ""), id: "finalrest", style: "grid-template-rows:repeat(" + rows + ",auto);grid-template-columns:repeat(" + cols + ",minmax(0,1fr));max-width:" + (cols * 350) + "px" },
+      rest.map((p, i) => { const row = h("div", { class: "rowp" }, h("span", { class: "pos" }, (i + 4) + "."), h("span", { class: "nm" }, p.name), h("span", { class: "pts" }, p.score + " p")); row.style.background = colorOf(p.pid); return row; }));
+    return box;
   }
   function runFinale() {       // trea, tvåa, trumvirvel, etta med fanfar och fyrverkeri
     clearFinale();
@@ -1733,7 +1751,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-160417";
+const BUILD = "20261214-161335";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
