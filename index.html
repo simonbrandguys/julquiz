@@ -265,7 +265,7 @@
             autoplay: true    startar klippet när svarstiden börjar
    type: "break" är en paus utan poäng: först en skylt (q och sub), sedan spelas klippet medan alla
             tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
-   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music") för frågor utan media,
+   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium") för frågor utan media,
             och som bild till ljudfrågor (media.type "audio")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
@@ -314,9 +314,8 @@ const QUIZ = {
       media: { type: "video", file: "dikt.mp4" } },
     { type: "draw", q: "Rita den perfekta snögubben", time: 30, art: "snowman",
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
-    { q: "Vem gömmer sig i snögubben?", time: 20,
-      a: ["Rebecca", "Filippa", "Rebecka", "Hilda"], correct: 3,
-      media: { type: "image", file: "snogubbe1.jpg", revealFile: "snogubbe2.jpg", showAt: "answer" } },
+    { q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
+      a: ["DVD-spelaren", "Mobiltelefonen", "Datorspelet", "CD-spelaren"], correct: 0 },
     { q: "Vad säger pappa Tyko efter Karl Bertils bekännelse?", time: 20,
       a: ["Jag har närt en anarkist vid min barm!", "Jag har närt en vänsterpartist vid min barm!", "Jag har närt en kommunist vid min barm!", "Jag har närt en ateist vid min barm!"], correct: 2,
       media: { type: "video", file: "kb1.mp4", revealFile: "kb2.mp4", autoplay: "intro" } },
@@ -487,6 +486,20 @@ function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
 // Egna teckningar som pryder frågor utan klipp eller bild. Visas bara på värdskärmen.
 const spark = (x, y, r, c) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${c || "#e9b949"}"/>`;
 const ART = {
+  millennium: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Nyårsnatten 1999 till 2000">
+    <rect x="14" y="14" width="332" height="272" rx="26" fill="#16324a"/>
+    <g fill="#fffdf7" opacity=".7"><circle cx="48" cy="60" r="2"/><circle cx="312" cy="44" r="2"/><circle cx="182" cy="34" r="1.6"/><circle cx="330" cy="132" r="1.6"/><circle cx="34" cy="140" r="1.6"/><circle cx="238" cy="118" r="1.4"/><circle cx="124" cy="124" r="1.4"/></g>
+    <g stroke="#e9b949" stroke-width="4" stroke-linecap="round"><path d="M101.3 78.0L126.0 78.0"/><circle cx="130.6" cy="89.3" r="2.4" fill="#e9b949" stroke="none"/><path d="M99.5 84.7L120.9 97.0"/><circle cx="119.2" cy="109.1" r="2.4" fill="#e9b949" stroke="none"/><path d="M94.7 89.5L107.0 110.9"/><circle cx="99.5" cy="120.6" r="2.4" fill="#e9b949" stroke="none"/><path d="M88.0 91.3L88.0 116.0"/><circle cx="76.7" cy="120.6" r="2.4" fill="#e9b949" stroke="none"/><path d="M81.4 89.5L69.0 110.9"/><circle cx="56.9" cy="109.2" r="2.4" fill="#e9b949" stroke="none"/><path d="M76.5 84.7L55.1 97.0"/><circle cx="45.4" cy="89.5" r="2.4" fill="#e9b949" stroke="none"/><path d="M74.7 78.0L50.0 78.0"/><circle cx="45.4" cy="66.7" r="2.4" fill="#e9b949" stroke="none"/><path d="M76.5 71.4L55.1 59.0"/><circle cx="56.8" cy="46.9" r="2.4" fill="#e9b949" stroke="none"/><path d="M81.3 66.5L69.0 45.1"/><circle cx="76.5" cy="35.4" r="2.4" fill="#e9b949" stroke="none"/><path d="M88.0 64.7L88.0 40.0"/><circle cx="99.3" cy="35.4" r="2.4" fill="#e9b949" stroke="none"/><path d="M94.7 66.5L107.0 45.1"/><circle cx="119.1" cy="46.8" r="2.4" fill="#e9b949" stroke="none"/><path d="M99.5 71.3L120.9 59.0"/><circle cx="130.6" cy="66.5" r="2.4" fill="#e9b949" stroke="none"/></g>
+    <g stroke="#ff6b81" stroke-width="4" stroke-linecap="round"><path d="M289.4 84.0L318.0 84.0"/><circle cx="323.3" cy="97.1" r="2.4" fill="#ff6b81" stroke="none"/><path d="M287.9 90.7L313.6 103.1"/><circle cx="312.7" cy="117.2" r="2.4" fill="#ff6b81" stroke="none"/><path d="M283.6 96.0L301.4 118.4"/><circle cx="294.5" cy="130.7" r="2.4" fill="#ff6b81" stroke="none"/><path d="M277.4 99.0L283.8 126.9"/><circle cx="272.2" cy="135.0" r="2.4" fill="#ff6b81" stroke="none"/><path d="M270.6 99.0L264.2 126.9"/><circle cx="250.2" cy="129.2" r="2.4" fill="#ff6b81" stroke="none"/><path d="M264.4 96.0L246.6 118.4"/><circle cx="233.0" cy="114.4" r="2.4" fill="#ff6b81" stroke="none"/><path d="M260.1 90.7L234.4 103.1"/><circle cx="223.9" cy="93.6" r="2.4" fill="#ff6b81" stroke="none"/><path d="M258.6 84.0L230.0 84.0"/><circle cx="224.7" cy="70.9" r="2.4" fill="#ff6b81" stroke="none"/><path d="M260.1 77.3L234.4 64.9"/><circle cx="235.3" cy="50.8" r="2.4" fill="#ff6b81" stroke="none"/><path d="M264.4 72.0L246.6 49.6"/><circle cx="253.5" cy="37.3" r="2.4" fill="#ff6b81" stroke="none"/><path d="M270.6 69.0L264.2 41.1"/><circle cx="275.8" cy="33.0" r="2.4" fill="#ff6b81" stroke="none"/><path d="M277.4 69.0L283.8 41.1"/><circle cx="297.8" cy="38.8" r="2.4" fill="#ff6b81" stroke="none"/><path d="M283.6 72.0L301.4 49.6"/><circle cx="315.0" cy="53.6" r="2.4" fill="#ff6b81" stroke="none"/><path d="M287.9 77.3L313.6 64.9"/><circle cx="324.1" cy="74.4" r="2.4" fill="#ff6b81" stroke="none"/></g>
+    <g stroke="#7fd6a6" stroke-width="4" stroke-linecap="round"><path d="M193.1 70.0L210.0 70.0"/><circle cx="213.1" cy="77.8" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M191.4 75.3L205.0 85.3"/><circle cx="203.0" cy="93.4" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M186.8 78.7L192.0 94.7"/><circle cx="185.6" cy="100.1" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M181.2 78.7L176.0 94.7"/><circle cx="167.6" cy="95.3" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M176.6 75.3L163.0 85.3"/><circle cx="155.9" cy="80.9" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M174.9 70.0L158.0 70.0"/><circle cx="154.9" cy="62.2" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M176.6 64.7L163.0 54.7"/><circle cx="165.0" cy="46.6" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M181.2 61.3L176.0 45.3"/><circle cx="182.4" cy="39.9" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M186.8 61.3L192.0 45.3"/><circle cx="200.4" cy="44.7" r="2.4" fill="#7fd6a6" stroke="none"/><path d="M191.4 64.7L205.0 54.7"/><circle cx="212.1" cy="59.1" r="2.4" fill="#7fd6a6" stroke="none"/></g>
+    <rect x="34" y="150" width="130" height="78" rx="14" fill="#fffdf7" opacity=".55"/>
+    <text x="99" y="205" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="44" textLength="106" lengthAdjust="spacingAndGlyphs" fill="#16324a" opacity=".75">1999</text>
+    <path d="M172 189h14m-7-8l8 8-8 8" fill="none" stroke="#e9b949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="194" y="142" width="138" height="94" rx="16" fill="#fffdf7"/>
+    <rect x="194" y="142" width="138" height="20" rx="10" fill="#c8102e"/>
+    <text x="263" y="216" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="48" textLength="114" lengthAdjust="spacingAndGlyphs" fill="#c8102e">2000</text>
+    <text x="180" y="268" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="19" fill="#fffdf7" letter-spacing="3">GOTT NYTT ÅR!</text>
+  </svg>`,
   gift: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Julklapp">
     <ellipse cx="180" cy="274" rx="126" ry="13" fill="#1d3b2c" opacity=".09"/>
     <rect x="80" y="132" width="200" height="136" rx="10" fill="#c8102e"/>
@@ -1720,7 +1733,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261212-162531";
+const BUILD = "20261214-160417";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
