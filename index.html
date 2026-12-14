@@ -95,6 +95,32 @@
   .qrbox .qr { position: relative; z-index: 2; }
   .peekcat { position: absolute; z-index: 1; pointer-events: none; opacity: 0; transition: transform .32s ease-in, opacity .1s linear .3s; will-change: transform; }
   .peekcat.out { opacity: 1; transition: transform .5s cubic-bezier(.25, 1.5, .5, 1), opacity .05s; }
+  .findrow { display: flex; gap: 28px; align-items: stretch; justify-content: center; flex: 1; min-height: 0; width: 100%; }
+  .findpic { position: relative; height: 100%; aspect-ratio: 1; flex: 0 0 auto; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 28px rgba(29,59,44,.16); background: #fff; }
+  .findpic img { display: block; width: 100%; height: 100%; }
+  .findpic .ring { position: absolute; border: 6px solid #c8102e; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 0 0 9999px rgba(20,30,40,.35); transform: translate(-50%, -50%); animation: ringpulse 1.2s ease-in-out infinite; }
+  @keyframes ringpulse { 50% { transform: translate(-50%, -50%) scale(1.12); } }
+  .findpic .dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); opacity: .9; }
+  .findside { width: min(30vw, 440px); display: flex; flex-direction: column; gap: 10px; min-height: 0; align-items: stretch; }
+  .findside .timer { font-size: 6rem; line-height: 1; text-align: center; }
+  .findside .fcount { font-size: 1.5rem; font-weight: 700; text-align: center; }
+  .findlist { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+  .findlist .rowp { color: #fff; border: 0; font-weight: 700; font-size: 1.25rem; padding: 7px 14px; animation: podslam .4s cubic-bezier(.2, 1.7, .4, 1); }
+  .findlist .rowp .pos, .findlist .rowp .pts { color: #fff; } .findlist .rowp .pts { font-weight: 600; opacity: .92; }
+  .findlist.two { display: grid; grid-auto-flow: column; grid-template-rows: repeat(11, auto); gap: 5px 8px; } .findlist.two .rowp { font-size: 1rem; padding: 5px 10px; gap: 8px; }
+  .findzoom { width: 100%; aspect-ratio: 1.6; border-radius: 14px; border: 4px solid #fff; box-shadow: 0 6px 20px rgba(29,59,44,.18); background-repeat: no-repeat; flex: 0 0 auto; }
+  .lookfor { height: min(42vh, 380px); width: auto; filter: drop-shadow(0 10px 18px rgba(29,59,44,.2)); }
+  .fview { position: relative; overflow: hidden; border-radius: 14px; background: #fff; touch-action: none; border: 2px solid #d8d0bf; flex: 0 0 auto; align-self: center; }
+  .fview .flayer { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .fview .flayer img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+  .fview .fmark { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 800; }
+  .fview .fmark.miss { color: #c8102e; text-shadow: 0 0 3px #fff, 0 0 3px #fff; animation: missfade 1.5s forwards; }
+  .fview .fmark.hit { border: 4px solid #1f8a4c; border-radius: 50%; box-shadow: 0 0 0 3px #fff; }
+  @keyframes missfade { 70% { opacity: 1; } to { opacity: 0; } }
+  .fview.locked { filter: grayscale(.6) brightness(.9); }
+  .ftools { display: flex; gap: 8px; justify-content: center; }
+  .ftools .tool { min-width: 64px; font-size: 1.3rem; }
+  .fstatus { text-align: center; font-weight: 700; min-height: 1.5em; }
   .tomtes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
   .tomte { position: absolute; width: clamp(84px, 7.4vw, 132px); transform: translate(-50%, -50%); transition: left .5s cubic-bezier(.3, 1.5, .5, 1), top .5s cubic-bezier(.3, 1.5, .5, 1); }
   .tomte svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
@@ -283,6 +309,8 @@
             tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
    art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium", "easel") för frågor utan media,
             och som bild till ljudfrågor (media.type "audio")
+   type: "find" är en letartävling: bilden (media.file, krypterad med --delad) visas på tv:n och på mobilerna, där man kan
+            zooma och trycka. target är rutan [x0, y0, x1, y1] (0-1 av bilden) som ska hittas. Snabbast får mest poäng.
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
    type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
@@ -331,6 +359,9 @@ const QUIZ = {
       media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
     { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
+    { only: "benefits", type: "find", q: "Hitta katten!", time: 30, target: [0.8516, 0.6699, 0.8887, 0.6943],
+      hint: "Zooma in i bilden på mobilen och tryck på katten. Snabbast får mest poäng.",
+      media: { type: "image", file: "hitta.jpg", showAt: "answer" } },
     { only: "original", type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
       media: { type: "video", file: "dikt.mp4" } },
     { type: "draw", q: "Rita den perfekta snögubben", time: 30, art: "snowman",
@@ -858,6 +889,20 @@ async function unseal(rawKey, data) {
   const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["decrypt"]);
   return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, key, data.slice(12)));
 }
+const sharedMedia = {};          // letarbilden på mobilerna: fil-id -> blob-adress (eller ett löfte medan den hämtas)
+function loadShared(pre, done) {
+  if (!pre || !pre.f || sharedMedia[pre.f]) return;
+  sharedMedia[pre.f] = (async () => {
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await fetch(ROOT + "media/" + pre.f); if (!r.ok) throw new Error("saknas");
+        const plain = await unseal(unb64(pre.k), new Uint8Array(await r.arrayBuffer()));
+        sharedMedia[pre.f] = URL.createObjectURL(new Blob([plain], { type: pre.mime })); if (done) done(); return;
+      } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); }
+    }
+    delete sharedMedia[pre.f];
+  })();
+}
 async function openVault(man, rawKey) { return JSON.parse(new TextDecoder().decode(await unseal(rawKey, unb64(man.index)))); }   // kastar fel vid fel lösenord
 async function startHost() {
   let man = null;
@@ -967,11 +1012,21 @@ function runHost(vault) {
         if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
       } else if (m.t === "draw") {
         const pid = pidOf[cid], p = G.players[pid], q = QUIZ.questions[G.qi];
-        if (!p || !q || !q.type || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi]) return;
+        if (!p || !q || (q.type !== "draw" && q.type !== "vote") || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi]) return;
         p.answers[G.qi] = { strokes: cleanStrokes(m.strokes), score: 0, pts: 0 };
         save(); net.send(cid, buildState()); tick();
         const online = Object.keys(connOf);
         if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
+      } else if (m.t === "find") {          // letartävlingen: ett tryck i bilden; värden avgör om det träffade
+        const pid = pidOf[cid], p = G.players[pid], q = QUIZ.questions[G.qi];
+        if (!p || !q || q.type !== "find" || G.phase !== "answering" || m.qi !== G.qi || p.answers[G.qi] || typeof m.x !== "number" || typeof m.y !== "number") return;
+        const tol = Math.max(0.006, Math.min(0.03, +m.tol || 0)), b = q.target;
+        if (m.x >= b[0] - tol && m.x <= b[2] + tol && m.y >= b[1] - tol && m.y <= b[3] + tol) {
+          p.answers[G.qi] = { found: true, ms: Date.now() - G.startedAt, pts: 0 };
+          save(); net.send(cid, buildState()); findSide(); tick();
+          const online = Object.keys(connOf);
+          if (online.length && online.every((id) => G.players[id].answers[G.qi])) endQuestion();
+        } else { const ms = p.miss || (p.miss = {}), l = ms[G.qi] || (ms[G.qi] = []); if (l.length < 12) { l.push([Math.round(m.x * 1000) / 1000, Math.round(m.y * 1000) / 1000]); save(); } }
       } else if (m.t === "vote") {
         const pid = pidOf[cid];
         if (pid && G.players[pid] && G.phase === "breakplay" && m.qi === G.qi && [1, 2, 3, 4, 5, 6].includes(m.v)) {   // paus: tyck till, inga poäng
@@ -1008,6 +1063,9 @@ function runHost(vault) {
       s.time = q.time * 1000; s.remaining = G.startedAt + q.time * 1000 - Date.now();
       if (kind === "quiz") s.a = q.a; else s.hint = q.hint || "";
     }
+    const fq = QUIZ.questions.find((x) => x.type === "find"), fi = fq && vault && vault.index[fq.media.file.toLowerCase()];
+    if (fi && fi.k) s.pre = { f: fi.f, k: fi.k, mime: fi.mime };            // mobilerna hämtar letarbilden i förväg
+    if (q && kind === "find" && (G.phase === "answering" || shown)) s.box = q.target;
     const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
     if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; s.time = VOTE_SECONDS * 1000; s.remaining = (G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now(); }
     if (q && shown && kind === "quiz") { s.correctText = q.a[q.correct]; s.a = q.a; s.correct = q.correct; }
@@ -1021,6 +1079,7 @@ function runHost(vault) {
       if (q && shown) {
         if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, choice: an.choice, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
         else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
+        else if (kind === "find") o.result = an && an.found ? { find: true, place: an.place, of: an.of, ms: an.ms, pts: an.pts } : { find: true, missed: true, pts: 0 };
         else o.result = an && an.place ? { vote: true, place: an.place, of: an.of, pts: an.pts } : { vote: true, missed: true, pts: 0 };
       }
       s.per[x.pid] = o;
@@ -1125,6 +1184,11 @@ function runHost(vault) {
     if (G.phase !== "answering") return;
     clearTimeout(endTimer);
     const q = QUIZ.questions[G.qi], T = q.time * 1000;
+    if (q.type === "find") {          // snabbast får 1000 p, sedan jämnt fallande ner mot 100 p för den som skulle hitta den sist av alla
+      const n = Object.keys(G.players).length, list = Object.values(G.players).filter((p) => p.answers[G.qi] && p.answers[G.qi].found).sort((a, b) => a.answers[G.qi].ms - b.answers[G.qi].ms);
+      list.forEach((p, i) => { const an = p.answers[G.qi]; an.place = i + 1; an.of = list.length; an.pts = Math.round(n <= 1 ? 1000 : 1000 - i * 900 / (n - 1)); p.score += an.pts; });
+      setPhase("reveal"); return;
+    }
     if (q.type) {
       const online = Object.keys(connOf);
       if (!collecting && online.some((id) => !G.players[id].answers[G.qi])) {   // hämta in det som hunnit ritas
@@ -1213,7 +1277,7 @@ function runHost(vault) {
     clearTimeout(endTimer); clearTimeout(voteTimer); collecting = false; clearFinale();
     for (const node of Object.values(mediaNodes)) { try { if (node.pause) { node.pause(); node._limit = null; } } catch (e) {} }
     for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
-    for (const p of Object.values(G.players)) { p.score = 0; p.answers = {}; p.streak = 0; }
+    for (const p of Object.values(G.players)) { p.score = 0; p.answers = {}; p.streak = 0; p.miss = {}; }
     G.qi = -1; G.vi = 0; G.step = 0; G.order = []; G.breakVotes = {}; G.startedAt = 0;
     setPhase("lobby");
   }
@@ -1452,7 +1516,7 @@ function runHost(vault) {
     prog.textContent = q && G.phase !== "final" ? (isBreak(q) ? "Paus" : "Fråga " + qNo(G.qi) + " av " + QN) : "";
     nextBtn.style.display = G.phase === "final" ? "none" : "";
     restartBtn.style.display = G.phase === "lobby" ? "none" : "";
-    const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote";
+    const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote", isFind = q && q.type === "find";
     const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
       isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || "") : null] : [];
     if (G.phase === "lobby") {
@@ -1489,6 +1553,21 @@ function runHost(vault) {
         h("div", { class: "votestage" }, splashLayer, h("div", { class: "votecard" }, node)),
         h("div", { class: "legend" }, VOTE.map((o) => h("span", {}, h("i", { style: "background:" + o.c }), o.n))));
       for (const v of Object.values(G.breakVotes[G.qi] || {})) addSplash(v, false, true);
+    } else if (isFind && G.phase === "intro") {
+      nextBtn.textContent = "Visa bilden";
+      const cat = VCONF.cat && mediaFiles[VCONF.cat] ? h("img", { class: "lookfor", src: mediaFiles[VCONF.cat], alt: "" }) : null;
+      setStage(h("div", { class: "introwrap" + (cat ? " hasmedia" : "") }, h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext" }, q.q),
+        h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || ""), cat));
+    } else if (isFind && (G.phase === "answering" || G.phase === "reveal")) {
+      const rev = G.phase === "reveal"; nextBtn.textContent = rev ? (G.qi === N - 1 ? "Slutresultat" : "Topplista") : "Avsluta svarstiden";
+      const url = mediaFiles[q.media.file.toLowerCase()], b = q.target, pic = h("div", { class: "findpic" }, url ? h("img", { src: url, alt: "" }) : h("div", { class: "ph" }, "Bilden är inte inläst"));
+      if (rev) {
+        for (const [pid, p] of Object.entries(G.players)) for (const [x, y] of (p.miss && p.miss[G.qi]) || []) { const d = h("i", { class: "dot" }); d.style.left = x * 100 + "%"; d.style.top = y * 100 + "%"; d.style.background = colorOf(pid); pic.append(d); }
+        const ring = h("i", { class: "ring" }); ring.style.left = (b[0] + b[2]) * 50 + "%"; ring.style.top = (b[1] + b[3]) * 50 + "%"; ring.style.width = ring.style.height = "11%"; pic.append(ring);
+      }
+      setStage(h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext", style: "font-size:clamp(1.8rem,3.2vw,3rem);margin:0" }, rev ? "Där var katten!" : q.q),
+        h("div", { class: "findrow" }, pic, h("div", { class: "findside", id: "findside" })));
+      findSide(); if (!rev) tickTimer = setInterval(tick, 200);
     } else if (G.phase === "intro") {
       nextBtn.textContent = isDraw ? "Starta ritandet" : "Visa svarsalternativen";
       const visual = (q.media && q.media.showAt === "answer" ? null : mediaBlock(G.qi, false)) || artBlock(G.qi, false);
@@ -1530,6 +1609,19 @@ function runHost(vault) {
     }
     tick();
   }
+  function findSide() {        // sidan bredvid letarbilden: klocka och vilka som har hittat katten, i den ordning de hittade den
+    const box = document.getElementById("findside"), q = QUIZ.questions[G.qi]; if (!box || !q || q.type !== "find") return;
+    const rev = G.phase === "reveal", url = mediaFiles[q.media.file.toLowerCase()], b = q.target;
+    const list = Object.entries(G.players).filter(([, p]) => p.answers[G.qi] && p.answers[G.qi].found).sort((a, c) => a[1].answers[G.qi].ms - c[1].answers[G.qi].ms);
+    const rows = list.map(([pid, p], i) => { const an = p.answers[G.qi], row = h("div", { class: "rowp" }, h("span", { class: "pos" }, (i + 1) + "."), h("span", { class: "nm" }, p.name),
+      h("span", { class: "pts" }, (an.ms / 1000).toFixed(1).replace(".", ",") + " s" + (rev ? " · +" + an.pts : ""))); row.style.background = colorOf(pid); return row; });
+    let zoom = null;
+    if (rev && url) { zoom = h("div", { class: "findzoom" }); const z = 7, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+      zoom.style.backgroundImage = "url(" + url + ")"; zoom.style.backgroundSize = z * 62.5 + "% auto"; zoom.style.backgroundPosition = ((cx * z * 0.625 - 0.5) / (z * 0.625 - 1) * 100) + "% " + ((cy * z - 0.5) / (z - 1) * 100) + "%"; }
+    box.replaceChildren(...[rev ? zoom : h("div", { class: "timer", id: "timer" }, ""),
+      h("div", { class: "fcount" }, list.length ? list.length + " av " + Object.keys(G.players).length + " har hittat katten" : rev ? "Ingen hittade katten!" : "Ingen har hittat katten än…"),
+      h("div", { class: "findlist" + (rows.length > 11 ? " two" : "") }, rows)].filter(Boolean));
+  }
   function refreshPlayers() { if (G.phase === "lobby") render(); else tick(); }
   function tick() {
     const online = Object.keys(connOf).length, all = Object.keys(G.players).length;
@@ -1538,7 +1630,7 @@ function runHost(vault) {
       const q = QUIZ.questions[G.qi], left = Math.max(0, Math.ceil((G.startedAt + q.time * 1000 - Date.now()) / 1000));
       const t = document.getElementById("timer"); if (t) t.textContent = left;
       const done = Object.values(G.players).filter((p) => p.answers[G.qi]).length;
-      s += " · " + done + " av " + Math.max(online, done) + " har svarat";
+      s += " · " + done + " av " + Math.max(online, done) + (q.type === "find" ? " har hittat katten" : " har svarat");
     }
     if (G.phase === "breakplay") s += " · " + Object.keys(G.breakVotes[G.qi] || {}).length + " av " + online + " har tyckt till";
     if (G.phase === "voting") {
@@ -1555,7 +1647,7 @@ function runHost(vault) {
     for (const [name, info] of Object.entries(vault.index)) {
       try {
         const r = await fetch(ROOT + "media/" + info.f); if (!r.ok) throw new Error("saknas");
-        const plain = await unseal(vault.key, new Uint8Array(await r.arrayBuffer()));
+        const plain = await unseal(info.k ? unb64(info.k) : vault.key, new Uint8Array(await r.arrayBuffer()));
         if (!mediaFiles[name]) mediaFiles[name] = URL.createObjectURL(new Blob([plain], { type: info.mime }));
       } catch (e) { netStatus = "Kunde inte läsa in en mediafil"; }
       for (const k of Object.keys(mediaNodes)) delete mediaNodes[k];
@@ -1615,10 +1707,62 @@ function runPlayer(code) {
         if (key !== lastKey) { picked = null; lastKey = key; }
         if (st.answered !== null && st.answered !== undefined) picked = st.answered;
         if (st.phase === "lobby") { drawQi = -1; strokes = []; sent = false; }           // spelet har börjat om
-        if (st.type !== "quiz" && st.phase === "answering" && drawQi !== st.qi) { drawQi = st.qi; strokes = []; sent = false; tool = 0; color = 0; }
+        if (st.type !== "quiz" && st.type !== "find" && st.phase === "answering" && drawQi !== st.qi) { drawQi = st.qi; strokes = []; sent = false; tool = 0; color = 0; }
+        if (st.pre) loadShared(st.pre, () => { if (S && S.type === "find" && S.phase === "answering") render(); });
+        if (st.type === "find" && st.phase === "answering" && F.qi !== st.qi) F = { qi: st.qi, s: 1, tx: 0, ty: 0, found: false, lock: 0, hit: null };
+        if (st.type === "find" && st.phase === "answering" && st.answered) F.found = true;
         S = st; render();
       },
     });
+  }
+  let F = { qi: -1 };          // letartävlingen: zoomläge och om man har hittat katten
+  function findView(top) {        // bilden går att zooma (nyp eller knappar) och dra runt; ett kort tryck är en gissning
+    const url = S.pre && typeof sharedMedia[S.pre.f] === "string" ? sharedMedia[S.pre.f] : null, fill = h("i"), end = S.endAt;
+    const status = h("div", { class: "fstatus" }), view = h("div", { class: "fview" }), layer = h("div", { class: "flayer" }, url ? h("img", { src: url, alt: "", draggable: false }) : null);
+    const holder = h("div", { class: "padwrap" }, url ? view : h("div", { class: "muted" }, S.pre ? "Laddar bilden…" : "Bilden kunde inte visas på mobilen. Titta på tv:n."));
+    view.append(layer);
+    const mk = (label, fn, aria) => h("button", { class: "tool", "aria-label": aria, onclick: fn }, label);
+    show(h("div", { class: "player fixed" }, top, h("div", { class: "pq serif", style: "font-size:1.5rem" }, S.q), h("div", { class: "bar" }, fill), holder, status,
+      h("div", { class: "ftools" }, mk("−", () => zoomBy(1 / 1.6), "Zooma ut"), mk("+", () => zoomBy(1.6), "Zooma in"), mk("Hela bilden", () => { F.s = 1; F.tx = F.ty = 0; apply(); }, "Visa hela bilden")),
+      note ? h("div", { class: "warn", style: "text-align:center" }, note) : null));
+    const V = Math.max(160, Math.floor(Math.min(holder.clientWidth, holder.clientHeight)));
+    view.style.width = view.style.height = V + "px"; layer.style.width = layer.style.height = V + "px";
+    const say = () => { const wait = F.lock > Date.now();
+      status.textContent = F.found ? "Du hittade katten! 🎉 Vänta på resultatet…" : wait ? "Inte där! Vänta lite…" : "Zooma in och tryck på katten";
+      status.style.color = F.found ? "var(--ok, #1f8a4c)" : wait ? "#c8102e" : ""; view.classList.toggle("locked", wait && !F.found); };
+    const apply = () => { F.s = Math.max(1, Math.min(8, F.s)); F.tx = Math.min(0, Math.max(V - V * F.s, F.tx)); F.ty = Math.min(0, Math.max(V - V * F.s, F.ty));
+      layer.style.transform = "translate(" + F.tx + "px," + F.ty + "px) scale(" + F.s + ")"; for (const m of layer.querySelectorAll(".fmark")) m.style.transform = "translate(-50%,-50%) scale(" + 1 / F.s + ")"; };
+    const zoomAt = (px, py, s2) => { s2 = Math.max(1, Math.min(8, s2)); const k = s2 / F.s; F.tx = px - (px - F.tx) * k; F.ty = py - (py - F.ty) * k; F.s = s2; apply(); };
+    const zoomBy = (k) => zoomAt(V / 2, V / 2, F.s * k);
+    const mark = (x, y, hit) => { const m = h("span", { class: "fmark " + (hit ? "hit" : "miss") }, hit ? "" : "✕"); m.style.left = x * 100 + "%"; m.style.top = y * 100 + "%";
+      if (hit) { m.style.width = m.style.height = "46px"; } else { m.style.fontSize = "30px"; setTimeout(() => m.remove(), 1500); } layer.append(m); apply(); };
+    const tap = (cx, cy) => {
+      if (F.found || F.lock > Date.now() || Date.now() > end || !S.box) return;
+      const r = view.getBoundingClientRect(), x = (cx - r.left - F.tx) / (V * F.s), y = (cy - r.top - F.ty) / (V * F.s), tol = Math.max(0.006, Math.min(0.03, 14 / (V * F.s))), b = S.box;
+      const hit = x >= b[0] - tol && x <= b[2] + tol && y >= b[1] - tol && y <= b[3] + tol;
+      net.send({ t: "find", pid, qi: S.qi, x, y, tol });
+      if (hit) { F.found = true; F.hit = [x, y]; try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) {} }
+      else { F.lock = Date.now() + 1500; setTimeout(say, 1550); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} }
+      mark(x, y, hit); say();
+    };
+    if (url) {
+      const pts = new Map(); let g = null;
+      const rel = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      view.onpointerdown = (e) => { e.preventDefault(); try { view.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, rel(e));
+        if (pts.size === 1) g = { t: Date.now(), x: e.clientX, y: e.clientY, moved: false, multi: false, p: rel(e), tx: F.tx, ty: F.ty };
+        else if (pts.size === 2) { const [a, b] = [...pts.values()]; g = Object.assign(g || {}, { multi: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: F.s }); } };
+      view.onpointermove = (e) => { if (!pts.has(e.pointerId) || !g) return; pts.set(e.pointerId, rel(e));
+        if (pts.size >= 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (g.d > 0) { zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, g.s * d / g.d); } }
+        else if (!g.multi) { const p = rel(e), dx = p[0] - g.p[0], dy = p[1] - g.p[1]; if (Math.hypot(dx, dy) > 8) g.moved = true; if (g.moved) { F.tx = g.tx + dx; F.ty = g.ty + dy; apply(); } } };
+      view.onpointerup = view.onpointercancel = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+        if (pts.size === 0 && g) { if (e.type === "pointerup" && !g.moved && !g.multi && Date.now() - g.t < 600) tap(e.clientX, e.clientY); g = null; } };
+      view.onwheel = (e) => { e.preventDefault(); const p = rel(e); zoomAt(p[0], p[1], F.s * (e.deltaY < 0 ? 1.25 : 0.8)); };
+      if (F.found && F.hit) mark(F.hit[0], F.hit[1], true);
+      apply();
+    }
+    say();
+    const upd = () => { fill.style.width = Math.max(0, Math.min(100, (end - Date.now()) / S.time * 100)) + "%"; };
+    upd(); barTimer = setInterval(upd, 100);
   }
   function answer(i) {
     if (picked !== null || !S || S.phase !== "answering") return;
@@ -1681,6 +1825,7 @@ function runPlayer(code) {
               style: "background:" + o.c + ";color:" + o.ink, onclick: () => vote(o.v) }, h("span", { class: "vname" }, o.n), h("span", { class: "vnum" }, o.v)))),
         !own ? h("div", { class: "muted", style: "text-align:center" }, picked !== null ? "Du kan ändra dig tills tiden är slut." : "Välj en färg. Du kan ändra dig tills tiden är slut.") : null);
     }
+    if (S.phase === "answering" && S.type === "find") return findView(top);
     if (S.phase === "answering" && S.type !== "quiz") {
       const colors = S.type === "vote";
       const locked = sent || picked !== null;
@@ -1731,6 +1876,16 @@ function runPlayer(code) {
       h("div", { class: "big" }, "Du ligger på plats " + S.rank + " av " + S.players), boardRows(), snowButton(true)));
     if (S.phase === "reveal") {
       const r = S.result || {};
+      if (r.find) {
+        const url = S.pre && typeof sharedMedia[S.pre.f] === "string" ? sharedMedia[S.pre.f] : null, b = S.box; let zoom = null;
+        if (url && b) { zoom = h("div", { class: "findzoom", style: "aspect-ratio:1;width:min(70vw,34vh)" }); const z = 6, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+          zoom.style.backgroundImage = "url(" + url + ")"; zoom.style.backgroundSize = z * 100 + "% auto"; zoom.style.backgroundPosition = ((cx * z - 0.5) / (z - 1) * 100) + "% " + ((cy * z - 0.5) / (z - 1) * 100) + "%"; }
+        return wrap(mid(zoom,
+          r.missed ? h("div", { class: "big res-bad" }, "Du hittade inte katten") : h("div", { class: "big" }, r.place === 1 ? "Du hittade katten först!" : "Du hittade katten som nummer " + r.place),
+          r.missed ? h("div", { class: "big" }, "0 p") : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
+          r.missed ? null : h("span", { class: "muted" }, (r.ms / 1000).toFixed(1).replace(".", ",") + " sekunder"),
+          h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players + " totalt")));
+      }
       if (r.vote) return wrap(mid(
         r.missed ? h("div", { class: "big res-bad" }, "Ingen teckning") : h("div", { class: "big" }, "Din teckning kom på plats " + r.place + " av " + r.of),
         r.missed ? null : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
@@ -1791,7 +1946,8 @@ function runBots(code, n) {
           for (let k = 0; k < 2; k++) setTimeout(() => net.send({ t: "snow", pid }), 1500 + Math.random() * 9000);
         }
         if (m.phase === "answering" && me.answered === null) {
-          if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
+          if (m.type === "find") { if (m.box && Math.random() < 0.7) later("f" + m.qi, 2500, Math.max(3000, m.remaining - 1500), () => net.send({ t: "find", pid, qi: m.qi, x: (m.box[0] + m.box[2]) / 2, y: (m.box[1] + m.box[3]) / 2, tol: 0.01 })); else later("f" + m.qi, 1500, 8000, () => net.send({ t: "find", pid, qi: m.qi, x: Math.random(), y: Math.random(), tol: 0.01 })); }
+          else if (m.type === "quiz") later("a" + m.qi, 800, Math.min(9000, m.remaining - 500), () => net.send({ t: "answer", pid, qi: m.qi, choice: Math.floor(Math.random() * 4) }));
           else later("d" + m.qi, 2000, Math.min(12000, m.remaining - 500), () => net.send({ t: "draw", pid, qi: m.qi, strokes: doodle(m.type === "vote") }));
         }
         if (m.phase === "breakplay" && me.answered === null) later("b" + m.qi, 1000, 9000, () => net.send({ t: "vote", pid, qi: m.qi, vi: -1, v: 1 + Math.floor(Math.random() * 6) }));
@@ -1804,7 +1960,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-172833";
+const BUILD = "20261214-173933";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {

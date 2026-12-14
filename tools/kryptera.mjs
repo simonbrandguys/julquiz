@@ -1,12 +1,15 @@
 // Krypterar mediafiler till mappen media/ så att bara värden kan öppna dem.
 // Användning:  node tools/kryptera.mjs "<lösenord>" fil1 [fil2 ...]
 // Kör igen med samma lösenord för att lägga till eller byta ut filer.
+// Med --delad före filnamnen får filerna en egen nyckel som värden skickar till spelarnas mobiler under spelet
+// (för bilder som ska visas på mobilerna, t.ex. "hitta katten"). Övriga filer kan bara värden öppna.
 import { pbkdf2Sync, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { basename, extname, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [password, ...files] = process.argv.slice(2);
+const [password, ...rest] = process.argv.slice(2);
+const shared = rest.includes("--delad"), files = rest.filter((f) => f !== "--delad");
 if (!password || !files.length) { console.error('Användning: node tools/kryptera.mjs "<lösenord>" fil1 [fil2 ...]'); process.exit(1); }
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "media");
 mkdirSync(dir, { recursive: true });
@@ -23,8 +26,9 @@ if (man.index) { try { index = JSON.parse(open(key, Buffer.from(man.index, "base
 for (const f of files) {
   const name = basename(f).toLowerCase(), mime = MIME[extname(name)] || "application/octet-stream";
   const id = (index[name] && index[name].f) || randomBytes(8).toString("hex") + ".bin";
-  writeFileSync(join(dir, id), seal(key, readFileSync(f)));
-  index[name] = { f: id, mime };
+  const own = shared ? randomBytes(32) : null;
+  writeFileSync(join(dir, id), seal(own || key, readFileSync(f)));
+  index[name] = own ? { f: id, mime, k: own.toString("base64") } : { f: id, mime };
   console.log("krypterad:", name, "->", "media/" + id);
 }
 man.index = seal(key, Buffer.from(JSON.stringify(index), "utf8")).toString("base64");
