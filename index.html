@@ -1073,6 +1073,7 @@ function runHost(vault) {
     const q = QUIZ.questions[G.qi]; let want = null;
     const film = q && q.media && q.media.type !== "image";
     if (q && !isBreak(q) && !film) { if (G.phase === "intro") want = SOUNDS.intro; else if (G.phase === "answering") want = SOUNDS.answer; }
+    if (q && !isBreak(q) && film && q.media.silent && G.phase === "intro") want = SOUNDS.intro;       // klipp utan ljud: musik redan när frågan ställs
     if (q && !isBreak(q) && film && G.phase === "answering") {       // film- och ljudfrågor: svarsmusiken kommer så fort klippet har spelat klart (klipp utan ljud får musik direkt)
       const node = mediaNodes[G.qi];
       const playing = node && node.play && !node.paused && !node.ended, soon = (q.media.autoplay === true || q.media.autoplay === "answer") && phaseStart;
@@ -1803,7 +1804,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-164938";
+const BUILD = "20261214-172833";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
