@@ -276,7 +276,7 @@
             autoplay: true    startar klippet när svarstiden börjar
    type: "break" är en paus utan poäng: först en skylt (q och sub), sedan spelas klippet medan alla
             tycker till med röstfärgerna (prompt visas på mobilerna). Räknas inte som en fråga.
-   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium") för frågor utan media,
+   art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium", "easel") för frågor utan media,
             och som bild till ljudfrågor (media.type "audio")
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
@@ -339,7 +339,7 @@ const QUIZ = {
     { q: "Vad säger personen i filmen härnäst?", time: 20,
       a: ["Keep the change, ya filthy animal", "Merry Christmas, ya filthy animal", "Leave the pizza, ya filthy animal", "Get off my porch, ya filthy animal"], correct: 0,
       media: { type: "video", file: "ha1.mp4", revealFile: "ha2.mp4", autoplay: "intro" } },
-    { type: "vote", q: "Rita nånting kopplat till Jesu födelse.\nBäst teckning vinner.", time: 60, art: "nativity",
+    { type: "vote", q: "Rita nånting som är jul för dig.\nBäst teckning vinner.", time: 60, art: "easel",
       hint: "Du har en minut på dig. Välj färger och rita." },
   ],
 };
@@ -498,6 +498,16 @@ function sketch(strokes, W, cls) {     // teckning på krämvit bakgrund
 // Egna teckningar som pryder frågor utan klipp eller bild. Visas bara på värdskärmen.
 const spark = (x, y, r, c) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${c || "#e9b949"}"/>`;
 const ART = {
+  easel: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Staffli med tomt papper">
+    <ellipse cx="180" cy="278" rx="120" ry="11" fill="#1d3b2c" opacity=".09"/>
+    <path d="M112 270L150 60M248 270L210 60M180 270V200" stroke="#92400e" stroke-width="10" stroke-linecap="round"/>
+    <rect x="84" y="56" width="192" height="150" rx="8" fill="#fffdf7" stroke="#1d3b2c" stroke-width="5"/>
+    <rect x="76" y="204" width="208" height="14" rx="5" fill="#b9743a"/>
+    <text x="180" y="166" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="96" fill="#c8102e">?</text>
+    <path d="M110 86l5 11 12 1-9 8 3 12-11-6-10 6 3-12-9-8 12-1z" fill="#e9b949"/>
+    <circle cx="246" cy="92" r="9" fill="#1f6b45"/><circle cx="252" cy="176" r="7" fill="#1f6fd1"/><circle cx="108" cy="178" r="8" fill="#7b3fc4"/>
+    <g transform="rotate(38 300 150)"><rect x="292" y="92" width="16" height="92" rx="3" fill="#e9b949"/><path d="M292 184h16l-8 20z" fill="#f1c9a5"/><path d="M296.5 196h7l-3.5 8z" fill="#1d3b2c"/><rect x="292" y="84" width="16" height="12" rx="3" fill="#e59a86"/></g>
+  </svg>`,
   millennium: () => `<svg viewBox="0 0 360 300" role="img" aria-label="Nyårsnatten 1999 till 2000">
     <rect x="14" y="14" width="332" height="272" rx="26" fill="#16324a"/>
     <g fill="#fffdf7" opacity=".7"><circle cx="48" cy="60" r="2"/><circle cx="312" cy="44" r="2"/><circle cx="182" cy="34" r="1.6"/><circle cx="330" cy="132" r="1.6"/><circle cx="34" cy="140" r="1.6"/><circle cx="238" cy="118" r="1.4"/><circle cx="124" cy="124" r="1.4"/></g>
@@ -1751,7 +1761,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-161335";
+const BUILD = "20261214-162120";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
