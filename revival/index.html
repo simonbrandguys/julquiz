@@ -320,7 +320,7 @@
    art:     valfritt: en inbyggd illustration ("gift", "calendar", "snowman", "nativity", "music", "millennium", "easel") för frågor utan media,
             och som bild till ljudfrågor (media.type "audio")
    type: "find" är en letartävling: bilden (media.file, krypterad med --delad) visas på tv:n och på mobilerna, där man kan
-            zooma och trycka. target är rutan [x0, y0, x1, y1] (0-1 av bilden) som ska hittas. Snabbast får mest poäng.
+            zooma och trycka. who är vem/vad som ska hittas (står i texterna), lookFor en bild i valvet som visas när frågan ställs. target är rutan [x0, y0, x1, y1] (0-1 av bilden) som ska hittas. Snabbast får mest poäng.
    type: "draw" gör frågan till en rittävling (snögubbe med tre bollar):
             spelarna ritar på mobilen, sidan mäter bollarna och ger 0-100 i betyg.
    type: "vote" är en rittävling i färg där alla sedan röstar på varje teckning (1-6)
@@ -343,10 +343,11 @@ const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
 // order: [...] = varianten består av exakt de frågorna (id) i den ordningen, oavsett only.
 // finalList: false = slutsidan visar bara pallen (för stora sällskap); var och en ser sin placering på mobilen.
 const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" }, revival: { label: "Revival", finalList: false,
-  order: ["kalle", "r-kevin", "reel1", "reel2", "r-renar", "r-gava", "r-mariah", "lat", "r-advent", "r-polen", "dikt", "snogubbe", "r-egypten", "r-grinchen",
+  order: ["kalle", "r-kevin", "reel1", "reel2", "r-renar", "r-gava", "r-mariah", "lat", "r-advent", "r-polen", "dikt", "snogubbe", "r-hitta", "r-egypten", "r-grinchen",
     "kalender", "r-nikolaus", "r-aldst", "r-krampus", "r-outfit", "r-legend"] } };
 const VARIANT = (location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/) || [])[1] in VARIANTS ? location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/)[1] : "";
 const VCONF = VARIANTS[VARIANT] || {}, ROOT = VARIANT ? "../" : "";
+const who = (q) => (q && q.who) || "katten";
 const isRight = (correct, i) => [].concat(correct).includes(i);
 const QUIZ = {
   title: "Julmästaren",
@@ -377,7 +378,10 @@ const QUIZ = {
       media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
     { id: "kalender", q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
-    { only: "benefits", type: "find", q: "Hitta katten!", time: 30, target: [0.8525, 0.6699, 0.8877, 0.6943],
+    { id: "r-hitta", only: "revival", type: "find", q: "Hitta Richard!", time: 30, target: [0.7207, 0.1914, 0.751, 0.2354], who: "Richard", lookFor: "richard_stor.png",
+      hint: "Zooma in i bilden på mobilen och tryck på Richard. Snabbast får mest poäng.",
+      media: { type: "image", file: "hitta_richard.jpg", showAt: "answer" } },
+    { only: "benefits", type: "find", q: "Hitta katten!", time: 30, target: [0.8525, 0.6699, 0.8877, 0.6943], who: "katten", lookFor: "katt.png",
       hint: "Zooma in i bilden på mobilen och tryck på katten. Snabbast får mest poäng.",
       media: { type: "image", file: "hitta.jpg", showAt: "answer" } },
     { id: "dikt", only: "original", type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
@@ -1124,6 +1128,7 @@ function runHost(vault) {
     }
     const fq = QUIZ.questions.find((x) => x.type === "find"), fi = fq && vault && vault.index[fq.media.file.toLowerCase()];
     if (fi && fi.k) s.pre = { f: fi.f, k: fi.k, mime: fi.mime };            // mobilerna hämtar letarbilden i förväg
+    if (q && kind === "find") s.who = who(q);
     if (q && kind === "find" && (G.phase === "answering" || shown)) s.box = q.target;
     const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
     if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; s.time = VOTE_SECONDS * 1000; s.remaining = (G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now(); }
@@ -1614,7 +1619,7 @@ function runHost(vault) {
       for (const v of Object.values(G.breakVotes[G.qi] || {})) addSplash(v, false, true);
     } else if (isFind && G.phase === "intro") {
       nextBtn.textContent = "Visa bilden";
-      const cat = VCONF.cat && mediaFiles[VCONF.cat] ? h("img", { class: "lookfor", src: mediaFiles[VCONF.cat], alt: "" }) : null;
+      const cat = q.lookFor && mediaFiles[q.lookFor] ? h("img", { class: "lookfor", src: mediaFiles[q.lookFor], alt: "" }) : null;
       setStage(h("div", { class: "introwrap" + (cat ? " hasmedia" : "") }, h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext" + (q.small ? " qsmall" : "") }, q.q),
         h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || ""), cat));
     } else if (isFind && (G.phase === "answering" || G.phase === "reveal")) {
@@ -1624,7 +1629,7 @@ function runHost(vault) {
         for (const [pid, p] of Object.entries(G.players)) for (const [x, y] of (p.miss && p.miss[G.qi]) || []) { const d = h("i", { class: "dot" }); d.style.left = x * 100 + "%"; d.style.top = y * 100 + "%"; d.style.background = colorOf(pid); pic.append(d); }
         const ring = h("i", { class: "ring" }); ring.style.left = (b[0] + b[2]) * 50 + "%"; ring.style.top = (b[1] + b[3]) * 50 + "%"; ring.style.width = ring.style.height = "11%"; pic.append(ring);
       }
-      setStage(h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext", style: "font-size:clamp(1.8rem,3.2vw,3rem);margin:0" }, rev ? "Där var katten!" : q.q),
+      setStage(h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext", style: "font-size:clamp(1.8rem,3.2vw,3rem);margin:0" }, rev ? "Där var " + who(q) + "!" : q.q),
         h("div", { class: "findrow" }, pic, h("div", { class: "findside", id: "findside" })));
       findSide(); if (!rev) tickTimer = setInterval(tick, 200);
     } else if (G.phase === "intro") {
@@ -1686,8 +1691,8 @@ function runHost(vault) {
     if (rev && url) { zoom = h("div", { class: "findzoom" }); const z = 7, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
       zoom.style.backgroundImage = "url(" + url + ")"; zoom.style.backgroundSize = z * 62.5 + "% auto"; zoom.style.backgroundPosition = ((cx * z * 0.625 - 0.5) / (z * 0.625 - 1) * 100) + "% " + ((cy * z - 0.5) / (z - 1) * 100) + "%"; }
     box.replaceChildren(...[rev ? zoom : h("div", { class: "timer", id: "timer" }, ""),
-      h("div", { class: "fcount" }, list.length ? list.length + " av " + Object.keys(G.players).length + " har hittat katten" : rev ? "Ingen hittade katten!" : "Ingen har hittat katten än…"),
-      h("div", { class: "findlist" + (rows.length > 11 ? " two" : "") }, rows)].filter(Boolean));
+      h("div", { class: "fcount" }, list.length ? list.length + " av " + Object.keys(G.players).length + " har hittat " + who(q) : rev ? "Ingen hittade " + who(q) + "!" : "Ingen har hittat " + who(q) + " än…"),
+      h("div", { class: "findlist" + (rows.length > 11 ? " two" : "") }, rows.slice(0, 22)), rows.length > 22 ? h("div", { class: "muted", style: "text-align:center" }, "+ " + (rows.length - 22) + " till") : null].filter(Boolean));
   }
   function refreshPlayers() { if (G.phase === "lobby") render(); else tick(); }
   function tick() {
@@ -1697,7 +1702,7 @@ function runHost(vault) {
       const q = QUIZ.questions[G.qi], left = Math.max(0, Math.ceil((G.startedAt + q.time * 1000 - Date.now()) / 1000));
       const t = document.getElementById("timer"); if (t) t.textContent = left;
       const done = Object.values(G.players).filter((p) => p.answers[G.qi]).length;
-      s += " · " + done + " av " + Math.max(online, done) + (q.type === "find" ? " har hittat katten" : " har svarat");
+      s += " · " + done + " av " + Math.max(online, done) + (q.type === "find" ? " har hittat " + who(q) : " har svarat");
     }
     if (G.phase === "breakplay") s += " · " + Object.keys(G.breakVotes[G.qi] || {}).length + " av " + online + " har tyckt till";
     if (G.phase === "voting") {
@@ -1711,7 +1716,10 @@ function runHost(vault) {
   render(); updateMusic(false);
   if (G.phase === "voting") startVoteClock();      // värdsidan laddades om mitt i röstningen: ge teckningen full tid igen
   if (vault) (async () => {      // hämta och lås upp mediafilerna en i taget i bakgrunden
-    for (const [name, info] of Object.entries(vault.index)) {
+    const first = new Set(); for (const q of QUIZ.questions) for (const f of [q.media && q.media.file, q.media && q.media.revealFile, q.lookFor]) if (f) first.add(f.toLowerCase());
+    if (VCONF.cat) first.add(VCONF.cat);          // det här quizets egna filer hämtas först, resten efteråt
+    const entries = Object.entries(vault.index).sort((x, y) => (first.has(y[0]) ? 1 : 0) - (first.has(x[0]) ? 1 : 0));
+    for (const [name, info] of entries) {
       try {
         const r = await fetch(ROOT + "media/" + info.f); if (!r.ok) throw new Error("saknas");
         const plain = await unseal(info.k ? unb64(info.k) : vault.key, new Uint8Array(await r.arrayBuffer()));
@@ -1795,7 +1803,7 @@ function runPlayer(code) {
     const V = Math.max(160, Math.floor(Math.min(holder.clientWidth, holder.clientHeight)));
     view.style.width = view.style.height = V + "px"; layer.style.width = layer.style.height = V + "px";
     const say = () => { const wait = F.lock > Date.now();
-      status.textContent = F.found ? "Du hittade katten! 🎉 Vänta på resultatet…" : wait ? "Inte där! Vänta lite…" : "Zooma in och tryck på katten";
+      status.textContent = F.found ? "Du hittade " + (S.who || "katten") + "! 🎉 Vänta på resultatet…" : wait ? "Inte där! Vänta lite…" : "Zooma in och tryck på " + (S.who || "katten");
       status.style.color = F.found ? "var(--ok, #1f8a4c)" : wait ? "#c8102e" : ""; view.classList.toggle("locked", wait && !F.found); };
     const apply = () => { F.s = Math.max(1, Math.min(8, F.s)); F.tx = Math.min(0, Math.max(V - V * F.s, F.tx)); F.ty = Math.min(0, Math.max(V - V * F.s, F.ty));
       layer.style.transform = "translate(" + F.tx + "px," + F.ty + "px) scale(" + F.s + ")"; for (const m of layer.querySelectorAll(".fmark")) m.style.transform = "translate(-50%,-50%) scale(" + 1 / F.s + ")"; };
@@ -1948,7 +1956,7 @@ function runPlayer(code) {
         if (url && b) { zoom = h("div", { class: "findzoom", style: "aspect-ratio:1;width:min(70vw,34vh)" }); const z = 6, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
           zoom.style.backgroundImage = "url(" + url + ")"; zoom.style.backgroundSize = z * 100 + "% auto"; zoom.style.backgroundPosition = ((cx * z - 0.5) / (z - 1) * 100) + "% " + ((cy * z - 0.5) / (z - 1) * 100) + "%"; }
         return wrap(mid(zoom,
-          r.missed ? h("div", { class: "big res-bad" }, "Du hittade inte katten") : h("div", { class: "big" }, r.place === 1 ? "Du hittade katten först!" : "Du hittade katten som nummer " + r.place),
+          r.missed ? h("div", { class: "big res-bad" }, "Du hittade inte " + (S.who || "katten")) : h("div", { class: "big" }, r.place === 1 ? "Du hittade " + (S.who || "katten") + " först!" : "Du hittade " + (S.who || "katten") + " som nummer " + r.place),
           r.missed ? h("div", { class: "big" }, "0 p") : h("div", { class: "big res-ok" }, "+" + r.pts + " p"),
           r.missed ? null : h("span", { class: "muted" }, (r.ms / 1000).toFixed(1).replace(".", ",") + " sekunder"),
           h("span", { class: "muted" }, "Plats " + S.rank + " av " + S.players + " totalt")));
@@ -2027,7 +2035,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261217-155916";
+const BUILD = "20261217-160725";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
