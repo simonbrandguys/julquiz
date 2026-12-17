@@ -299,7 +299,8 @@
 /* =====================================================================
    FRÅGORNA. Ändra fritt här.
    q:       frågetexten; \n ger radbrytning
-   correct: 0-3 (vilket svar i listan a som är rätt)
+   correct: 0-3 (vilket svar i listan a som är rätt), eller en lista som [1, 3] när flera svar räknas som rätt
+   id: ett kort namn, behövs bara för frågor som en variant plockar med order (se VARIANTS)
    time:    svarstid i sekunder
    double:  true ger dubbla poäng
    media:   valfritt. Filerna väljs på värdens dator i lobbyn och laddas aldrig upp.
@@ -337,26 +338,30 @@ const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", vot
 const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
 // Varianter av quizet på egna underadresser (mappen <namn>/ är en kopia av den här filen, se tools/publicera.sh).
 // En fråga med only: "<namn>" (eller en lista med namn) är bara med i de varianterna; "original" är ursprungsquizet.
+// order: [...] = varianten består av exakt de frågorna (id) i den ordningen, oavsett only.
 // finalList: false = slutsidan visar bara pallen (för stora sällskap); var och en ser sin placering på mobilen.
-const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" }, revival: { label: "Revival", finalList: false } };
+const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" }, revival: { label: "Revival", finalList: false,
+  order: ["kalle", "r-kevin", "reel1", "reel2", "r-renar", "r-gava", "r-mariah", "lat", "r-advent", "r-polen", "dikt", "snogubbe", "r-egypten", "r-grinchen",
+    "kalender", "r-nikolaus", "r-aldst", "r-krampus", "r-outfit", "r-legend"] } };
 const VARIANT = (location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/) || [])[1] in VARIANTS ? location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/)[1] : "";
 const VCONF = VARIANTS[VARIANT] || {}, ROOT = VARIANT ? "../" : "";
+const isRight = (correct, i) => [].concat(correct).includes(i);
 const QUIZ = {
   title: "Julmästaren",
   questions: [
-    { q: "När började Kalle Ankas Jul sändas i Sverige?", time: 20,
+    { id: "kalle", q: "När började Kalle Ankas Jul sändas i Sverige?", time: 20,
       a: ["1965", "1960", "1957", "1955"], correct: 1,
       media: { type: "image", file: "kalleanka.jpg" } },
-    { q: "Vad kommer personen i filmen säga härnäst?", time: 20,
+    { id: "reel1", q: "Vad kommer personen i filmen säga härnäst?", time: 20,
       a: ["En sån färg är väldigt najs", "En sån färg skulle man ha", "Den färgen var ju inte snygg", "Vad kostar en sån där färg?"], correct: 1,
       media: { type: "video", file: "reel1.mp4", revealFile: "reel2.mp4", autoplay: "intro" } },
-    { q: "Vad svarar mamman på det?", time: 20,
+    { id: "reel2", q: "Vad svarar mamman på det?", time: 20,
       a: ["Nån färs skulle man ha ja...", "Håll käften Markus!", "Nån dvärg skulle man ha ja...", "Nån färg skulle man ha ja..."], correct: 2,
       media: { type: "video", file: "reel3.mp4", revealFile: "reel4.mp4", autoplay: "intro" } },
     { only: "original", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
       a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1,
       media: { type: "image", file: "julklapp.jpg" } },
-    { only: ["benefits", "revival"], q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",        // mobillådan 2019, pokersetet 2005, spikmattan 2009 (HUI)
+    { only: "benefits", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",        // mobillådan 2019, pokersetet 2005, spikmattan 2009 (HUI)
       a: ["Mobillådan", "Pokersetet", "Airfryern", "Spikmattan"], correct: 2,
       media: { type: "image", file: "julklapp.jpg" } },
     { q: "Vad heter den här grabben?", time: 20,
@@ -365,22 +370,22 @@ const QUIZ = {
     { q: "I vilket land äter många KFC på julafton?", time: 20,
       a: ["Japan", "Australien", "Thailand", "USA"], correct: 0,
       media: { type: "image", file: "kfc.jpg" } },
-    { q: "Vad heter låten?", time: 30, art: "music",
+    { id: "lat", q: "Vad heter låten?", time: 30, art: "music",
       a: ["Let Them Know It's Christmas", "Is It Christmas For Real?", "Do They Know It's Christmas?", "Feed The World"], correct: 2,
       media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
-    { q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
+    { id: "kalender", q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
     { only: "benefits", type: "find", q: "Hitta katten!", time: 30, target: [0.8525, 0.6699, 0.8877, 0.6943],
       hint: "Zooma in i bilden på mobilen och tryck på katten. Snabbast får mest poäng.",
       media: { type: "image", file: "hitta.jpg", showAt: "answer" } },
-    { only: "original", type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
+    { id: "dikt", only: "original", type: "break", q: "Diktpaus", sub: "Uppgradera till PRO för att hoppa över.", prompt: "Vad tycker du om dikten?",
       media: { type: "video", file: "dikt.mp4" } },
-    { type: "draw", q: "Rita den perfekta snögubben", time: 30, art: "snowman",
+    { id: "snogubbe", type: "draw", q: "Rita den perfekta snögubben", time: 30, art: "snowman",
       hint: "Tre bollar på varandra. Mitten ska vara 2/3 och toppen 1/3 så bred som bottenbollen." },
     { only: "original", q: "Vem gömmer sig i snögubben?", time: 20,
       a: ["Rebecca", "Filippa", "Rebecka", "Hilda"], correct: 3,
       media: { type: "image", file: "snogubbe1.jpg", revealFile: "snogubbe2.jpg", showAt: "answer" } },
-    { only: ["benefits", "revival"], q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
+    { only: "benefits", q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
       a: ["DVD-spelaren", "Mobiltelefonen", "Datorspelet", "CD-spelaren"], correct: 0 },
     { q: "Vad säger pappa Tyko efter Karl Bertils bekännelse?", time: 20,
       a: ["Jag har närt en anarkist vid min barm!", "Jag har närt en vänsterpartist vid min barm!", "Jag har närt en kommunist vid min barm!", "Jag har närt en ateist vid min barm!"], correct: 2,
@@ -398,9 +403,38 @@ const QUIZ = {
       hint: "Du har en minut på dig. Välj färger och rita." },
     { only: "benefits", type: "vote", q: "Rita nånting som är jul för dig.\nBäst teckning vinner.", time: 60, art: "easel",
       hint: "Du har en minut på dig. Välj färger och rita." },
+
+    // ---- Revivals egna frågor (ordningen står i VARIANTS.revival.order) ----
+    { id: "r-kevin", only: "revival", q: "Vad heter pojken som blir lämnad hemma i filmen Ensam hemma?", time: 20,
+      a: ["Kevin", "Peter", "Alex", "Kalle"], correct: 0 },
+    { id: "r-renar", only: "revival", q: "Hur många renar har jultomten?", time: 20,
+      a: ["6", "7", "9", "12"], correct: 2 },
+    { id: "r-gava", only: "revival", q: "Vilken gåva fick inte Jesus när han föddes?", time: 20, art: "gift",
+      a: ["Guld", "Myrra", "Rökelse", "En krona"], correct: 3 },
+    { id: "r-mariah", only: "revival", q: "Vilket år släpptes Mariah Careys All I Want for Christmas Is You?", time: 20, art: "music",
+      a: ["1884", "2014", "2024", "1994"], correct: 3 },
+    { id: "r-advent", only: "revival", q: "Vad betyder ordet advent?", time: 20, art: "calendar",
+      a: ["Inväntan", "Ankomst", "Fjärdedel", "Uppenbarelse"], correct: 1 },
+    { id: "r-polen", only: "revival", q: "I vilket land är det tradition att servera 12 olika rätter på julafton, en för varje lärjunge?", time: 20,
+      a: ["Polen", "Tyskland", "Italien", "Vatikanstaten"], correct: 0 },
+    { id: "r-egypten", only: "revival", q: "Till vilket land flyttade Josef, Maria och Jesus för att undkomma Herodes?", time: 20, art: "nativity",
+      a: ["Israel", "Jerusalem", "Egypten", "Betlehem"], correct: 2 },
+    { id: "r-grinchen", only: "revival", q: "Vad heter Grinchens hund?", time: 20,
+      a: ["Oliver", "Harry", "Max", "Pelle"], correct: 2 },
+    { id: "r-nikolaus", only: "revival", q: "Vem följer med Sankt Nikolaus till barnen i Tyskland för att straffa de stygga barnen?", time: 20,
+      a: ["Julbocken", "Jesus", "Ängeln Gabriel", "Krampus"], correct: 3 },
+    { id: "r-aldst", only: "revival", q: "Vilket är äldst?", time: 20,
+      a: ["Midvinterblot", "Jesu födelse", "Pyramiderna", "Krampus"], correct: 2 },
+    { id: "r-krampus", only: "revival", q: "Vad gör Krampus mot stygga barn?", time: 20,
+      a: ["Skrämmer barn", "Äter barn", "Piskar barn", "Alla ovanstående"], correct: 3 },
+    { id: "r-outfit", only: "revival", q: "Vem vann förra årets bästa juloutfit på Revival?", time: 20,
+      a: ["Levi", "Nelson", "Doris", "Johanna"], correct: 2 },
+    { id: "r-legend", only: "revival", q: "Vilken är den bästa jullegenden?", time: 20,
+      a: ["Tomten", "Krampus", "Julbocken", "Jesus"], correct: [1, 3] },
   ],
 };
-QUIZ.questions = QUIZ.questions.filter((q) => !q.only || [].concat(q.only).includes(VARIANT || "original"));
+if (VCONF.order) QUIZ.questions = VCONF.order.map((id) => QUIZ.questions.find((q) => q.id === id)).filter(Boolean);
+else QUIZ.questions = QUIZ.questions.filter((q) => !q.only || [].concat(q.only).includes(VARIANT || "original"));
 
 /* ============================ Hjälpfunktioner ============================ */
 const SHAPES = ["▲", "◆", "●", "■"];
@@ -1079,7 +1113,7 @@ function runHost(vault) {
     if (q && kind === "find" && (G.phase === "answering" || shown)) s.box = q.target;
     const art = q && G.phase === "voting" ? G.players[G.order[G.vi]].answers[G.qi] : null;
     if (art) { s.vi = G.vi; s.vn = G.order.length; s.artist = G.order[G.vi]; s.time = VOTE_SECONDS * 1000; s.remaining = (G.voteStart || Date.now()) + VOTE_SECONDS * 1000 - Date.now(); }
-    if (q && shown && kind === "quiz") { s.correctText = q.a[q.correct]; s.a = q.a; s.correct = q.correct; }
+    if (q && shown && kind === "quiz") { s.correctText = [].concat(q.correct).map((i) => q.a[i]).join(" / "); s.a = q.a; s.correct = q.correct; }
     if (G.phase === "scores" || G.phase === "final") s.board = r.map((x) => [x.name, x.score]);          // topplistan, så att mobilen kan visa grannarna
     r.forEach((x, i) => {
       const p = G.players[x.pid], an = q ? p.answers[G.qi] : null, o = { score: p.score, rank: i + 1, c: colorOf(x.pid) };
@@ -1088,7 +1122,7 @@ function runHost(vault) {
       if (art) o.answered = art.votes[x.pid] !== undefined ? art.votes[x.pid] : null;
       if (bv) o.answered = bv[x.pid] !== undefined ? bv[x.pid] : null;
       if (q && shown) {
-        if (kind === "quiz") o.result = an ? { correct: an.choice === q.correct, choice: an.choice, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
+        if (kind === "quiz") o.result = an ? { correct: isRight(q.correct, an.choice), choice: an.choice, pts: an.pts, streak: an.streak || 0, bonus: an.bonus || 0 } : { correct: false, pts: 0, missed: true };
         else if (kind === "draw") o.result = an ? { draw: true, score: an.score, pts: an.pts } : { draw: true, missed: true, pts: 0 };
         else if (kind === "find") o.result = an && an.found ? { find: true, place: an.place, of: an.of, ms: an.ms, pts: an.pts } : { find: true, missed: true, pts: 0 };
         else o.result = an && an.place ? { vote: true, place: an.place, of: an.of, pts: an.pts } : { vote: true, missed: true, pts: 0 };
@@ -1224,7 +1258,7 @@ function runHost(vault) {
     }
     for (const p of Object.values(G.players)) {
       const an = p.answers[G.qi];
-      if (an && an.choice === q.correct) {
+      if (an && isRight(q.correct, an.choice)) {
         p.streak = (p.streak || 0) + 1; an.streak = p.streak; an.bonus = SCORE.streak * (p.streak - 1);
         an.pts = Math.round(SCORE.base + SCORE.speed * (1 - Math.min(an.ms, T) / T)) * (q.double ? 2 : 1) + an.bonus; p.score += an.pts;
       } else p.streak = 0;
@@ -1480,7 +1514,7 @@ function runHost(vault) {
     const counts = [0, 0, 0, 0];
     if (reveal) for (const p of Object.values(G.players)) { const an = p.answers[G.qi]; if (an) counts[an.choice]++; }
     return h("div", { class: "grid" }, q.a.map((t, i) =>
-      h("div", { class: "ans a" + i + (reveal ? (i === q.correct ? " right" : " dimmed") : "") },
+      h("div", { class: "ans a" + i + (reveal ? (isRight(q.correct, i) ? " right" : " dimmed") : "") },
         h("span", { class: "shape" }, SHAPES[i]), h("span", {}, t), reveal ? h("span", { class: "cnt" }, counts[i]) : null)));
   }
   function playerChips() {
@@ -1913,9 +1947,9 @@ function runPlayer(code) {
       return wrap(h("div", { class: "verdict " + (r.correct ? "res-ok" : "res-bad") }, verdict),
         h("div", { class: "big", style: "text-align:center" }, r.correct ? "+" + r.pts + " p" : "0 p"),
         r.correct && r.bonus ? h("div", { style: "color:var(--gold);font-weight:700;text-align:center" }, "🔥 " + r.streak + " rätt i rad: +" + r.bonus + " i bonus") : null,
-        S.a ? h("div", { class: "pgrid reveal" }, S.a.map((t, i) => h("div", { class: "pbtn a" + i + (i === S.correct ? " correct" : " faded") + (i === r.choice && i !== S.correct ? " mine" : "") },
+        S.a ? h("div", { class: "pgrid reveal" }, S.a.map((t, i) => h("div", { class: "pbtn a" + i + (isRight(S.correct, i) ? " correct" : " faded") + (i === r.choice && !isRight(S.correct, i) ? " mine" : "") },
           h("span", { class: "shape" }, SHAPES[i]), h("span", {}, t),
-          i === S.correct ? h("span", { class: "tag" }, "Rätt svar") : (i === r.choice ? h("span", { class: "tag" }, "Ditt svar") : null)))) : null,
+          isRight(S.correct, i) ? h("span", { class: "tag" }, "Rätt svar") : (i === r.choice ? h("span", { class: "tag" }, "Ditt svar") : null)))) : null,
         h("span", { class: "muted", style: "text-align:center" }, "Plats " + S.rank + " av " + S.players));
     }
     if (S.phase === "final" && !S.finalDone) return wrap(mid(h("div", { style: "font-size:4rem" }, "🥁"), h("div", { class: "big" }, "Prisutdelning!"), h("span", { class: "muted" }, "Titta på tv:n…"), snowButton(false)));
@@ -1971,7 +2005,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261217-145009";
+const BUILD = "20261217-150348";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
