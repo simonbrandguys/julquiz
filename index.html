@@ -78,6 +78,7 @@
   .podium.many .podname { font-size: clamp(1.25rem, 3.4vh, 2.1rem); padding: 6px 20px; } .podium.many .p1 .podname { font-size: clamp(1.6rem, 4.6vh, 3rem); }
   .podium.many .podtitle { font-size: clamp(1.2rem, 3vh, 1.9rem); line-height: 1.1; }
   @media (max-height: 900px) { .podium.many .podtitle { display: none; } }
+  @media (max-height: 820px) { .podium:not(.many) .crown { font-size: 3rem; } .podium:not(.many) .podtitle { display: none; } }
   .finalrest { display: grid; grid-auto-flow: column; gap: 7px 12px; width: min(1500px, 100%); flex: 0 0 auto; opacity: 0; transition: opacity .9s; }
   .finalrest.show { opacity: 1; }
   .finalrest .rowp { font-size: clamp(1.05rem, 1.35vw, 1.45rem); padding: 7px 16px; border: 0; color: #fff; font-weight: 700; min-width: 0; gap: 10px; }
@@ -173,6 +174,7 @@
   .bub-in { display: block; padding: 12px 26px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 1.8rem; white-space: nowrap;
     box-shadow: 0 8px 20px rgba(29,59,44,.18), inset 0 -4px 0 rgba(0,0,0,.14); animation: bubpop .55s cubic-bezier(.2, 1.7, .4, 1); }
   .bubbles.many .bub-in { font-size: 1.45rem; padding: 9px 20px; }
+  .bubbles.lots .bub-in { font-size: 1.1rem; padding: 6px 14px; } .bubbles.crowd .bub-in { font-size: .92rem; padding: 5px 11px; }
   .bub.off .bub-in { opacity: .4; }
   @keyframes bubpop { from { transform: scale(0); } to { transform: scale(1); } }
   .qrbox { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2; display: grid; gap: 12px; justify-items: center; text-align: center; }
@@ -233,6 +235,11 @@
   .dname { display: flex; gap: 18px; align-items: baseline; font-size: 1.5rem; font-weight: 700; }
   .dname .pts { color: var(--gold); }
   .gallery { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  .gallery.g12, .gallery.g24, .gallery.g40, .gallery.g60 { gap: 10px 14px; align-content: center; } .gallery.g12 .muted, .gallery.g24 .muted, .gallery.g40 .muted, .gallery.g60 .muted { display: none; }
+  .gallery.g12 .dcard, .gallery.g24 .dcard, .gallery.g40 .dcard, .gallery.g60 .dcard { gap: 3px; } .gallery.g12 .dcanvas, .gallery.g24 .dcanvas, .gallery.g40 .dcanvas, .gallery.g60 .dcanvas { border-radius: 8px; box-shadow: none; }
+  .gallery.g12 .dcanvas { height: 17vh; } .gallery.g12 .dname { font-size: 1.05rem; gap: 8px; }
+  .gallery.g24 .dcanvas { height: 12.5vh; } .gallery.g24 .dname, .gallery.g40 .dname, .gallery.g60 .dname { font-size: .82rem; gap: 0; flex-direction: column; align-items: center; line-height: 1.15; }
+  .gallery.g40 .dcanvas { height: 9.5vh; } .gallery.g60 .dcanvas { height: 7.2vh; } .gallery.g60 .dname { font-size: .72rem; }
   .dcanvas.mini { height: 22vh; }
   .dcanvas.vote { height: 54vh; box-shadow: 0 12px 40px rgba(29,59,44,.18); }
   .votestage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
@@ -329,8 +336,9 @@ const VOTE_SECONDS = 10;
 const SOUNDS = { lobby: "tema.mp3", intro: "ljud1.mp3", answer: "ljud2.mp3", votes: ["rost1.mp3", "rost2.mp3", "rost3.mp3", "rost4.mp3", "rost5.mp3", "rost6.mp3"] };
 const VOLUME = { music: 0.45, votes: 0.5, finale: 0.6, snow: 0.6 };
 // Varianter av quizet på egna underadresser (mappen <namn>/ är en kopia av den här filen, se tools/publicera.sh).
-// En fråga med only: "<namn>" är bara med i den varianten; only: "original" bara i ursprungsquizet.
-const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" } };
+// En fråga med only: "<namn>" (eller en lista med namn) är bara med i de varianterna; "original" är ursprungsquizet.
+// finalList: false = slutsidan visar bara pallen (för stora sällskap); var och en ser sin placering på mobilen.
+const VARIANTS = { benefits: { label: "Benefits", cat: "katt.png" }, revival: { label: "Revival", finalList: false } };
 const VARIANT = (location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/) || [])[1] in VARIANTS ? location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/)[1] : "";
 const VCONF = VARIANTS[VARIANT] || {}, ROOT = VARIANT ? "../" : "";
 const QUIZ = {
@@ -348,7 +356,7 @@ const QUIZ = {
     { only: "original", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",
       a: ["Vuxenleksaken", "Surdegskitet", "Unisexdoften", "Det återvunna plagget"], correct: 1,
       media: { type: "image", file: "julklapp.jpg" } },
-    { only: "benefits", q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",        // mobillådan 2019, pokersetet 2005, spikmattan 2009 (HUI)
+    { only: ["benefits", "revival"], q: "Vad har INTE varit årets julklapp?", time: 20, art: "gift",        // mobillådan 2019, pokersetet 2005, spikmattan 2009 (HUI)
       a: ["Mobillådan", "Pokersetet", "Airfryern", "Spikmattan"], correct: 2,
       media: { type: "image", file: "julklapp.jpg" } },
     { q: "Vad heter den här grabben?", time: 20,
@@ -372,7 +380,7 @@ const QUIZ = {
     { only: "original", q: "Vem gömmer sig i snögubben?", time: 20,
       a: ["Rebecca", "Filippa", "Rebecka", "Hilda"], correct: 3,
       media: { type: "image", file: "snogubbe1.jpg", revealFile: "snogubbe2.jpg", showAt: "answer" } },
-    { only: "benefits", q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
+    { only: ["benefits", "revival"], q: "Vad utsågs till årets julklapp samma år som millennieskiftet?", time: 20, art: "millennium",
       a: ["DVD-spelaren", "Mobiltelefonen", "Datorspelet", "CD-spelaren"], correct: 0 },
     { q: "Vad säger pappa Tyko efter Karl Bertils bekännelse?", time: 20,
       a: ["Jag har närt en anarkist vid min barm!", "Jag har närt en vänsterpartist vid min barm!", "Jag har närt en kommunist vid min barm!", "Jag har närt en ateist vid min barm!"], correct: 2,
@@ -392,7 +400,7 @@ const QUIZ = {
       hint: "Du har en minut på dig. Välj färger och rita." },
   ],
 };
-QUIZ.questions = QUIZ.questions.filter((q) => !q.only || q.only === (VARIANT || "original"));
+QUIZ.questions = QUIZ.questions.filter((q) => !q.only || [].concat(q.only).includes(VARIANT || "original"));
 
 /* ============================ Hjälpfunktioner ============================ */
 const SHAPES = ["▲", "◆", "●", "■"];
@@ -1094,7 +1102,7 @@ function runHost(vault) {
   let finaleTimers = [], stopFireworks = null;
   function clearFinale() { finaleTimers.forEach(clearTimeout); finaleTimers = []; if (stopFireworks) { stopFireworks(); stopFireworks = null; } }
   function finalView(done) {
-    const r = ranking(), top = r.slice(0, 3);
+    const r = ranking(), top = r.slice(0, 3), showRest = VCONF.finalList !== false;
     const pod = (place) => { const p = top[place - 1]; if (!p) return h("div", { class: "pod p" + place });
       return h("div", { class: "pod p" + place + (done ? " show" : ""), id: "pod" + place },
         h("div", { class: "podwho" }, place === 1 ? h("div", { class: "crown" }, "👑") : null, h("div", { class: "podname" }, p.name),
@@ -1102,8 +1110,8 @@ function runHost(vault) {
         h("div", { class: "podbase" }, h("span", {}, place))); };
     if (!r.length) return [h("h1", { class: "qtext" }, "Slutresultat"), h("p", { class: "muted" }, "Inga spelare var med.")];
     return [h("h1", { class: "bigword festive", id: "finaltitle", style: "font-size:clamp(2.4rem,5vw,4.4rem)" }, done ? top[0].name + " är Julmästaren!" : "Prisutdelning"),
-      h("div", { class: "podium" + (r.length > 3 ? " many" : "") }, pod(2), pod(1), pod(3)),
-      r.length > 3 ? restList(r.slice(3), done) : null,
+      h("div", { class: "podium" + (r.length > 3 && showRest ? " many" : "") }, pod(2), pod(1), pod(3)),
+      r.length > 3 && showRest ? restList(r.slice(3), done) : null,
       h("div", { style: "display:flex;gap:10px" }, h("button", { class: "btn ghost", onclick: () => { clearFinale(); G.finalDone = false; saveNow(); render(); pushAll(); updateMusic(false); } }, "Visa prisutdelningen igen"))];
   }
   function restList(rest, done) {      // alla från plats 4 och nedåt, i spelarnas färger; läses kolumn för kolumn uppifrån och ner
@@ -1350,7 +1358,7 @@ function runHost(vault) {
   function syncBubbles() {
     if (!bubbleLayer) bubbleLayer = h("div", { class: "bubbles" });
     const ids = Object.keys(G.players);
-    bubbleLayer.classList.toggle("many", ids.length > 12);
+    bubbleLayer.classList.toggle("many", ids.length > 12); bubbleLayer.classList.toggle("lots", ids.length > 28); bubbleLayer.classList.toggle("crowd", ids.length > 50);
     ids.forEach((pid, i) => {
       let b = bubbles[pid];
       if (!b) {
@@ -1511,7 +1519,7 @@ function runHost(vault) {
     if (subs.length === 1) return [drawingCard(subs[0], true)];
     if (step === 0) return [h("h1", { class: "bigword festive" }, "Sämst"), drawingCard(subs[0], true)];
     if (step === 1) return [h("h1", { class: "bigword festive" }, "Bäst"), drawingCard(subs[subs.length - 1], true)];
-    return [h("div", { class: "qnum" }, "Alla snögubbar"), h("div", { class: "gallery" }, subs.slice().reverse().map((s) => drawingCard(s, false)))];
+    return [h("div", { class: "qnum" }, "Alla snögubbar"), h("div", { class: "gallery" + (subs.length > 60 ? " g60" : subs.length > 40 ? " g40" : subs.length > 24 ? " g24" : subs.length > 12 ? " g12" : "") }, subs.slice().reverse().map((s) => drawingCard(s, false)))];
   }
   function render() {
     clearInterval(tickTimer);
@@ -1963,7 +1971,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261214-175537";
+const BUILD = "20261217-145009";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
@@ -1989,7 +1997,7 @@ document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: fals
   document.body.prepend(layer);
 })();
 const joinCode = (params.get("spela") || "").trim().toUpperCase();
-const botCount = Math.max(0, Math.min(40, parseInt(params.get("bots") || "0", 10) || 0));
+const botCount = Math.max(0, Math.min(80, parseInt(params.get("bots") || "0", 10) || 0));
 if (params.has("host")) startHost();
 else if (/^[A-Z]{4}$/.test(joinCode) && botCount) runBots(joinCode, botCount);
 else if (/^[A-Z]{4}$/.test(joinCode)) runPlayer(joinCode);
