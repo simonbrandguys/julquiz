@@ -378,7 +378,7 @@ const QUIZ = {
       media: { type: "audio", file: "sang1.mp3", autoplay: "intro" } },
     { id: "kalender", q: "Vad heter årets julkalender i SVT?", time: 20, art: "calendar",
       a: ["Snödrömmar", "Tidstjuven", "Lasertomten", "Den ofrivillige tomten"], correct: 3 },
-    { id: "r-hitta", only: "revival", type: "find", q: "Hitta Richard!", time: 30, target: [0.8145, 0.6416, 0.8438, 0.6777], who: "Richard", lookFor: "richard_stor.png",
+    { id: "r-hitta", only: "revival", type: "find", q: "Hitta Richard!", time: 30, target: [0.8652, 0.582, 0.8896, 0.626], who: "Richard", lookFor: "richard_stor.png",
       hint: "Zooma in i bilden på mobilen och tryck på Richard. Snabbast får mest poäng.",
       media: { type: "image", file: "hitta_richard.jpg", showAt: "answer" } },
     { only: "benefits", type: "find", q: "Hitta katten!", time: 30, target: [0.8525, 0.6699, 0.8877, 0.6943], who: "katten", lookFor: "katt.png",
@@ -2035,7 +2035,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261217-161306";
+const BUILD = "20261217-161652";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
