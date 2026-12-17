@@ -43,11 +43,12 @@
   .host header .join b { color: var(--ink); letter-spacing: .12em; }
   #stage { position: relative; z-index: 1; overflow: auto; padding: 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 0; }
   .qnum { color: var(--gold); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .95rem; }
-  .qtext { font-size: clamp(1.8rem, 3.6vw, 3.2rem); text-align: center; margin: 0; white-space: pre-line; }
+  .qtext { font-size: clamp(1.8rem, 3.6vw, 3.2rem); text-align: center; margin: 0; white-space: pre-line; max-width: calc(100vw - 360px); }
   .introwrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
   .introwrap .qnum { font-size: 1.15rem; }
   .introwrap .qtext { font-size: clamp(2.6rem, 6vw, 5.6rem); line-height: 1.08; max-width: 17em; text-wrap: balance; }
   .introwrap.hasmedia .qtext { font-size: clamp(2.2rem, 4.3vw, 4rem); max-width: 22em; }
+  .qtext.qsmall { font-size: clamp(1.5rem, 2.7vw, 2.4rem); } .introwrap .qtext.qsmall, .introwrap.hasmedia .qtext.qsmall { font-size: clamp(1.8rem, 3.1vw, 2.9rem); max-width: 24em; }
   .introwrap .media { flex: 0 0 auto; min-height: 0; }
   .introwrap .media video, .introwrap .media img { max-height: clamp(180px, calc(100vh - 500px), 52vh); }
   .introwrap .art svg { height: clamp(180px, calc(100vh - 500px), 46vh); }
@@ -300,6 +301,7 @@
    FRÅGORNA. Ändra fritt här.
    q:       frågetexten; \n ger radbrytning
    correct: 0-3 (vilket svar i listan a som är rätt), eller en lista som [1, 3] när flera svar räknas som rätt
+   small: true gör frågetexten mindre på tv:n (för långa frågor)
    id: ett kort namn, behövs bara för frågor som en variant plockar med order (se VARIANTS)
    time:    svarstid i sekunder
    double:  true ger dubbla poäng
@@ -405,32 +407,44 @@ const QUIZ = {
       hint: "Du har en minut på dig. Välj färger och rita." },
 
     // ---- Revivals egna frågor (ordningen står i VARIANTS.revival.order) ----
-    { id: "r-kevin", only: "revival", q: "Vad heter pojken som blir lämnad hemma i filmen Ensam hemma?", time: 20,
-      a: ["Kevin", "Peter", "Alex", "Kalle"], correct: 0 },
+    { id: "r-kevin", only: "revival", q: "Vad heter pojken som blir lämnad\nhemma i filmen Ensam hemma?", time: 20,
+      a: ["Kevin", "Peter", "Alex", "Kalle"], correct: 0,
+      media: { type: "image", file: "r_kevin.jpg" } },
     { id: "r-renar", only: "revival", q: "Hur många renar har jultomten?", time: 20,
-      a: ["6", "7", "9", "12"], correct: 2 },
+      a: ["6", "7", "9", "12"], correct: 2,
+      media: { type: "image", file: "r_rudolf.jpg" } },
     { id: "r-gava", only: "revival", q: "Vilken gåva fick inte Jesus när han föddes?", time: 20, art: "gift",
-      a: ["Guld", "Myrra", "Rökelse", "En krona"], correct: 3 },
-    { id: "r-mariah", only: "revival", q: "Vilket år släpptes Mariah Careys All I Want for Christmas Is You?", time: 20, art: "music",
-      a: ["1884", "2014", "2024", "1994"], correct: 3 },
+      a: ["Guld", "Myrra", "Rökelse", "En krona"], correct: 3,
+      media: { type: "image", file: "r_jesusbarnet.jpg" } },
+    { id: "r-mariah", only: "revival", q: "Vilket år släpptes Mariah Careys\nAll I Want For Christmas Is You?", time: 20, art: "music",
+      a: ["1884", "2014", "2024", "1994"], correct: 3,
+      media: { type: "video", file: "r_itstime.mp4", autoplay: "intro" } },
     { id: "r-advent", only: "revival", q: "Vad betyder ordet advent?", time: 20, art: "calendar",
-      a: ["Inväntan", "Ankomst", "Fjärdedel", "Uppenbarelse"], correct: 1 },
-    { id: "r-polen", only: "revival", q: "I vilket land är det tradition att servera 12 olika rätter på julafton, en för varje lärjunge?", time: 20,
-      a: ["Polen", "Tyskland", "Italien", "Vatikanstaten"], correct: 0 },
+      a: ["Inväntan", "Ankomst", "Fjärdedel", "Uppenbarelse"], correct: 1,
+      media: { type: "image", file: "r_advent.jpg" } },
+    { id: "r-polen", only: "revival", q: "I vilket land är det tradition att servera 12 olika rätter på julafton, en för varje lärjunge?", time: 20, small: true,
+      a: ["Polen", "Tyskland", "Italien", "Vatikanstaten"], correct: 0,
+      media: { type: "image", file: "r_polenjulbord.jpg" } },
     { id: "r-egypten", only: "revival", q: "Till vilket land flyttade Josef, Maria och Jesus för att undkomma Herodes?", time: 20, art: "nativity",
-      a: ["Israel", "Jerusalem", "Egypten", "Betlehem"], correct: 2 },
+      a: ["Israel", "Jerusalem", "Egypten", "Betlehem"], correct: 2,
+      media: { type: "image", file: "r_herodes.jpg" } },
     { id: "r-grinchen", only: "revival", q: "Vad heter Grinchens hund?", time: 20,
-      a: ["Oliver", "Harry", "Max", "Pelle"], correct: 2 },
-    { id: "r-nikolaus", only: "revival", q: "Vem följer med Sankt Nikolaus till barnen i Tyskland för att straffa de stygga barnen?", time: 20,
-      a: ["Julbocken", "Jesus", "Ängeln Gabriel", "Krampus"], correct: 3 },
+      a: ["Oliver", "Harry", "Max", "Pelle"], correct: 2,
+      media: { type: "image", file: "r_grinchenshund.jpg" } },
+    { id: "r-nikolaus", only: "revival", q: "Vem följer med Sankt Nikolaus till barnen i Tyskland för att straffa de stygga barnen?", time: 20, small: true,
+      a: ["Julbocken", "Jesus", "Ängeln Gabriel", "Krampus"], correct: 3,
+      media: { type: "image", file: "r_sanktnikolaus.jpg" } },
     { id: "r-aldst", only: "revival", q: "Vilket är äldst?", time: 20,
       a: ["Midvinterblot", "Jesu födelse", "Pyramiderna", "Krampus"], correct: 2 },
     { id: "r-krampus", only: "revival", q: "Vad gör Krampus mot stygga barn?", time: 20,
-      a: ["Skrämmer barn", "Äter barn", "Piskar barn", "Alla ovanstående"], correct: 3 },
+      a: ["Skrämmer barn", "Äter barn", "Piskar barn", "Alla ovanstående"], correct: 3,
+      media: { type: "image", file: "r_krampus.jpg" } },
     { id: "r-outfit", only: "revival", q: "Vem vann förra årets bästa juloutfit på Revival?", time: 20,
-      a: ["Levi", "Nelson", "Doris", "Johanna"], correct: 2 },
+      a: ["Levi", "Nelson", "Doris", "Johanna"], correct: 2,
+      media: { type: "image", file: "r_juloutfit.jpg" } },
     { id: "r-legend", only: "revival", q: "Vilken är den bästa jullegenden?", time: 20,
-      a: ["Tomten", "Krampus", "Julbocken", "Jesus"], correct: [1, 3] },
+      a: ["Tomten", "Krampus", "Julbocken", "Jesus"], correct: [1, 3],
+      media: { type: "image", file: "r_jullegend.jpg" } },
   ],
 };
 if (VCONF.order) QUIZ.questions = VCONF.order.map((id) => QUIZ.questions.find((q) => q.id === id)).filter(Boolean);
@@ -1562,7 +1576,7 @@ function runHost(vault) {
     nextBtn.style.display = G.phase === "final" ? "none" : "";
     restartBtn.style.display = G.phase === "lobby" ? "none" : "";
     const isDraw = q && (q.type === "draw" || q.type === "vote"), isVote = q && q.type === "vote", isFind = q && q.type === "find";
-    const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" }, q.q),
+    const head = q ? [h("div", { class: "qnum" }, (isDraw ? "Tävling " : "Fråga ") + qNo(G.qi) + (q.double ? " · dubbla poäng" : "")), h("h1", { class: "qtext" + (q.small ? " qsmall" : "") }, q.q),
       isDraw && G.phase !== "reveal" ? h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || "") : null] : [];
     if (G.phase === "lobby") {
       nextBtn.textContent = "Starta quizet";
@@ -1601,7 +1615,7 @@ function runHost(vault) {
     } else if (isFind && G.phase === "intro") {
       nextBtn.textContent = "Visa bilden";
       const cat = VCONF.cat && mediaFiles[VCONF.cat] ? h("img", { class: "lookfor", src: mediaFiles[VCONF.cat], alt: "" }) : null;
-      setStage(h("div", { class: "introwrap" + (cat ? " hasmedia" : "") }, h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext" }, q.q),
+      setStage(h("div", { class: "introwrap" + (cat ? " hasmedia" : "") }, h("div", { class: "qnum" }, "Fråga " + qNo(G.qi)), h("h1", { class: "qtext" + (q.small ? " qsmall" : "") }, q.q),
         h("p", { class: "muted", style: "font-size:1.6rem;margin:0;text-align:center;max-width:30em" }, q.hint || ""), cat));
     } else if (isFind && (G.phase === "answering" || G.phase === "reveal")) {
       const rev = G.phase === "reveal"; nextBtn.textContent = rev ? (G.qi === N - 1 ? "Slutresultat" : "Topplista") : "Avsluta svarstiden";
@@ -1652,7 +1666,15 @@ function runHost(vault) {
       setStage(finalView(!!G.finalDone));
       if (!G.finalDone) runFinale();
     }
-    tick();
+    tick(); fitAnswers();
+  }
+  function fitAnswers() {        // svarstiden: om lång frågetext + bild gör att svarsrutorna inte får plats krymps bilden tills allt syns
+    if (G.phase !== "answering") return;
+    const m = stage.querySelector(".media img, .media video"), ans = [...stage.querySelectorAll(".ans")]; if (!m || !ans.length) return;
+    const fit = () => { if (!m.isConnected) return; m.style.maxHeight = "";
+      const over = Math.max(...ans.map((a) => a.getBoundingClientRect().bottom)) - stage.getBoundingClientRect().bottom + 10, hgt = m.getBoundingClientRect().height;
+      if (over > 0 && hgt > 0) m.style.maxHeight = Math.max(110, hgt - over) + "px"; };
+    fit(); m.addEventListener(m.tagName === "VIDEO" ? "loadedmetadata" : "load", fit, { once: true });
   }
   function findSide() {        // sidan bredvid letarbilden: klocka och vilka som har hittat katten, i den ordning de hittade den
     const box = document.getElementById("findside"), q = QUIZ.questions[G.qi]; if (!box || !q || q.type !== "find") return;
@@ -2005,7 +2027,7 @@ function runBots(code, n) {
 /* ============================ Versionskontroll ============================ */
 // GitHub Pages låter webbläsaren spara sidan i upp till tio minuter. Här jämförs den öppna sidan med den
 // som ligger på servern; finns en nyare laddas den in direkt (adressen får ?v=<version> för att gå förbi kopian).
-const BUILD = "20261217-150348";
+const BUILD = "20261217-154211";
 (async () => {
   if (location.protocol === "file:" || LOCAL) return;
   try {
