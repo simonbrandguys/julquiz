@@ -66,20 +66,24 @@ export function startaMobil(app, { kod, lokal }) {
 
   function kontroll() {
     app.innerHTML = `<div id="kontroll">
-      <div id="topp"><span class="prick"></span><span class="namn"></span><span class="lage">Ansluter…</span><span class="poang"></span><button id="byt">Byt gubbe</button></div>
+      <div id="topp">
+        <div class="vem"><span class="prick"></span><span class="namn"></span><span class="poang"></span><button id="byt">Byt gubbe</button></div>
+        <div class="lage">Ansluter…</div>
+      </div>
       <div id="ytor">
         <div id="spakyta"><div class="tips">Dra här för att gå</div><div id="spak"><i></i></div></div>
         <div id="knappar">
           <button id="knuff">Knuffa</button>
           <button id="boll">Snöboll</button>
-          <button id="rulla">Rulla snöklot<small>håll inne och gå</small></button>
+          <button id="hopp">Hoppa</button>
+          <button id="rulla">Rulla<small>håll inne</small></button>
         </div>
       </div></div>`;
     const $ = (s) => app.querySelector(s);
     const rot = $("#kontroll"), lage = $(".lage");
     $(".namn").textContent = namn;
 
-    const ut = { x: 0, z: 0, k: 0, s: 0, r: false };
+    const ut = { x: 0, z: 0, k: 0, s: 0, h: 0, r: false };
     let n = Number(minne.las("snowtime-n-" + kod)) || 0, andrad = true, senastSkickat = 0;
 
     vidText = (t) => { lage.textContent = t; };
@@ -102,7 +106,7 @@ export function startaMobil(app, { kod, lokal }) {
 
     function skicka(viktigt) {
       if (!ansluten) return;
-      nat.send({ t: "in", n: ++n, x: Math.round(ut.x * 100) / 100, z: Math.round(ut.z * 100) / 100, k: ut.k, s: ut.s, r: ut.r ? 1 : 0 }, viktigt);
+      nat.send({ t: "in", n: ++n, x: Math.round(ut.x * 100) / 100, z: Math.round(ut.z * 100) / 100, k: ut.k, s: ut.s, h: ut.h, r: ut.r ? 1 : 0 }, viktigt);
       andrad = false;
       senastSkickat = performance.now();
       if (n % 50 === 0) minne.spara("snowtime-n-" + kod, String(n + 100)); // så att numreringen fortsätter uppåt efter en omladdning
@@ -160,6 +164,7 @@ export function startaMobil(app, { kod, lokal }) {
     }
     tryck("#knuff", () => { ut.k++; skicka(true); navigator.vibrate?.(15); });
     tryck("#boll", () => { ut.s++; skicka(true); navigator.vibrate?.(15); });
+    tryck("#hopp", () => { ut.h++; skicka(true); navigator.vibrate?.(15); });
     tryck("#rulla", () => { ut.r = true; skicka(true); }, () => { ut.r = false; skicka(true); });
     $("#byt").addEventListener("click", () => {
       ut.x = ut.z = 0; ut.r = false;

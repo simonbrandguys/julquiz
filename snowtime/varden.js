@@ -1,6 +1,8 @@
 // Värdskärmen: kör spelet, ritar det på tv:n och pratar med mobilerna.
 import * as THREE from "./lib/three.module.min.js";
+import { BANOR, storlek as banstorlek } from "./banor.js";
 import { byggDjur, namnskylt } from "./djur.js";
+import { skapaLjud } from "./ljud.js";
 import { vardNat } from "./nat.js";
 import { K, Spel } from "./sim.js";
 
@@ -16,7 +18,8 @@ export function startaVard(app, { lokal, bas }) {
   if (!kod) { kod = slumpKod(); try { sessionStorage.setItem("snowtime-kod", kod); } catch (e) {} }
   const lank = bas + "?spela=" + kod + (lokal ? "&lokal=1" : "");
 
-  const spel = new Spel();
+  // ?bana=3 låser spelet till en bana (för test). Annars byts banan varje runda.
+  const spel = new Spel(Math.random, param.has("bana") ? { bana: Number(param.get("bana")) } : {});
   const botar = new Set();
   const senasteN = new Map(); // senaste inmatningens löpnummer per spelare, så att gamla meddelanden kastas
 
@@ -27,6 +30,8 @@ export function startaVard(app, { lokal, bas }) {
       <div id="tavla"></div>
       <div id="anslut"><div class="qr"></div></div>
       <div id="natfel"></div>
+      <div id="ljudknappar"><button id="musikknapp">Musik på</button><button id="ljudknapp">Ljud på</button></div>
+      <div id="ljudstart"><div><b>Tryck var som helst för att sätta igång ljudet</b></div></div>
     </div>`;
   const $ = (s) => app.querySelector(s);
   try { const qr = qrcode(0, "M"); qr.addData(lank); qr.make(); $(".qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); } catch (e) { $("#anslut").style.display = "none"; }
@@ -50,7 +55,7 @@ export function startaVard(app, { lokal, bas }) {
         const n = Number(m.n) || 0, forr = senasteN.get(id) || 0;
         if (n <= forr && forr - n < 1000) return; // äldre än det vi redan fått
         senasteN.set(id, n);
-        spel.inmatning(id, { x: m.x, z: m.z, k: m.k, s: m.s, r: !!m.r });
+        spel.inmatning(id, { x: m.x, z: m.z, k: m.k, s: m.s, h: m.h, r: !!m.r });
       }
     },
   }, lokal);
@@ -68,7 +73,7 @@ export function startaVard(app, { lokal, bas }) {
   setInterval(() => {
     if (!botar.size) return;
     nat.broadcast({
-      t: "pos", r: Math.round(spel.radie * 10) / 10, f: spel.fas,
+      t: "pos", b: spel.banaNr, s: Math.round(spel.skala * 100) / 100, f: spel.fas,
       p: [...spel.spelare.values()].map((p) => [p.id, Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, p.status === "inne" ? 1 : 0]),
     });
   }, 200);
@@ -90,19 +95,38 @@ export function startaVard(app, { lokal, bas }) {
   Object.assign(sol.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 });
   scen.add(sol);
 
-  // plattformen: en isskiva med snö ovanpå. Skalas när isen krymper.
-  const plattform = new THREE.Group();
-  const is = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.86, 2.4, 72), new THREE.MeshLambertMaterial({ color: 0x8ecae6 }));
-  is.position.y = -1.36; // strax under snöskivan, så att ytorna inte flimrar mot varandra
-  const sno = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.16, 72), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-  sno.position.y = -0.08;
-  sno.receiveShadow = true;
-  plattform.add(is, sno);
-  scen.add(plattform);
-  const kant = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0 }));
-  kant.rotation.x = -Math.PI / 2;
-  kant.position.y = 0.02;
-  scen.add(kant);
+  // banan: varje del av formen blir en isbit med snö ovanpå. Hela banan skalas när isen krymper.
+  const snoMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const isMat = new THREE.MeshLambertMaterial({ color: 0x8ecae6 });
+  const isFarg = new THREE.Color(0x8ecae6), varning = new THREE.Color(0xe63946);
+  let plattform = null, ritadBana = -1;
+  function byggBana(bana) {
+    const g = new THREE.Group();
+    for (const d of bana.delar) {
+      const f = new THREE.Shape(); // formen ritas i ett plan där y = -z i världen
+      if (d.t === "c") f.absarc(d.x, -d.z, d.r, 0, Math.PI * 2, false);
+      else {
+        const c = Math.cos(d.v || 0), s = Math.sin(d.v || 0);
+        const horn = d.t === "p" ? d.p : [[-d.w / 2, -d.d / 2], [d.w / 2, -d.d / 2], [d.w / 2, d.d / 2], [-d.w / 2, d.d / 2]].map(([lx, lz]) => [d.x + lx * c - lz * s, d.z + lx * s + lz * c]);
+        horn.forEach(([x, z], i) => (i ? f.lineTo(x, -z) : f.moveTo(x, -z)));
+        f.closePath();
+      }
+      for (const h of bana.hal) { const p = new THREE.Path(); p.absarc(h.x, -h.z, h.r, 0, Math.PI * 2, true); f.holes.push(p); }
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 2.6, bevelEnabled: false, curveSegments: 40 }), [snoMat, isMat]);
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = -2.6;
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    return g;
+  }
+  function visaBana() {
+    if (ritadBana === spel.banaNr) return;
+    if (plattform) { scen.remove(plattform); plattform.traverse((o) => o.geometry?.dispose()); }
+    plattform = byggBana(spel.bana);
+    scen.add(plattform);
+    ritadBana = spel.banaNr;
+  }
   const hav = new THREE.Mesh(new THREE.CircleGeometry(120, 48), new THREE.MeshLambertMaterial({ color: 0x12305e }));
   hav.rotation.x = -Math.PI / 2;
   hav.position.y = K.BOTTEN - 1;
@@ -137,8 +161,8 @@ export function startaVard(app, { lokal, bas }) {
     kamera.aspect = innerWidth / innerHeight;
     // hela plattformen ska synas även på smala skärmar
     const bak = Math.max(1, 1.78 / kamera.aspect);
-    kamera.position.set(0, 25 * bak, 21 * bak);
-    kamera.lookAt(0, 0, 1.1);
+    kamera.position.set(0, 27.5 * bak, 23 * bak);
+    kamera.lookAt(0, 0, 1.0);
     kamera.updateProjectionMatrix();
   }
   addEventListener("resize", storlek);
@@ -155,21 +179,41 @@ export function startaVard(app, { lokal, bas }) {
     const kvar = spel.inne().length;
     if (spel.fas === "väntar") {
       besked.textContent = alla.length ? "Övning. Rundan börjar när en till går med." : "Väntar på spelare";
+      forraSiffra = 0;
       stort.innerHTML = "";
     } else if (spel.fas === "nedräkning") {
-      besked.textContent = `Runda ${spel.runda}`;
-      stort.textContent = String(Math.max(1, Math.ceil(K.NEDRAKNING - spel.fastid)));
+      besked.textContent = `Runda ${spel.runda} · ${spel.bana.namn}`;
+      const siffra = Math.max(1, Math.ceil(K.NEDRAKNING - spel.fastid));
+      stort.innerHTML = `${siffra}<small>${text(spel.bana.namn)}</small>`;
+      if (siffra !== forraSiffra) { forraSiffra = siffra; ljud.spela("tick"); }
     } else if (spel.fas === "spelar") {
-      const krymper = spel.fastid > K.KRYMP_START && spel.radie > K.MINRADIE;
-      besked.textContent = `Runda ${spel.runda} · ${kvar} kvar` + (krymper ? " · Isen krymper!" : "");
+      const krymper = spel.fastid > K.KRYMP_START && spel.skala > K.MINSKALA;
+      besked.textContent = `${spel.bana.namn} · ${kvar} kvar` + (krymper ? " · Isen krymper!" : "");
       stort.innerHTML = spel.fastid < 0.8 ? "KÖR!" : "";
+      if (forraSiffra) { forraSiffra = 0; ljud.spela("kor"); }
     } else {
       const v = spel.vinnare && spel.spelare.get(spel.vinnare);
       besked.textContent = `Runda ${spel.runda} är slut`;
       stort.innerHTML = v ? `${text(v.namn)} vann!<small>Sist kvar på isen</small>` : `Ingen vann<small>Alla ramlade av</small>`;
     }
   }
+  let forraSiffra = 0;
   setInterval(ritaHud, 120);
+
+  // ---------- ljud ----------
+  // webbläsaren släpper inte fram ljud förrän någon har tryckt på sidan
+  const ljud = skapaLjud();
+  const ljudstart = $("#ljudstart"), musikknapp = $("#musikknapp"), ljudknapp = $("#ljudknapp");
+  function forstaTryck() {
+    if (ljud.starta()) ljudstart.style.display = "none";
+    removeEventListener("pointerdown", forstaTryck);
+    removeEventListener("keydown", forstaTryck);
+  }
+  addEventListener("pointerdown", forstaTryck);
+  addEventListener("keydown", forstaTryck);
+  musikknapp.onclick = () => { musikknapp.textContent = ljud.musik(!ljud.musikPa) ? "Musik på" : "Musik av"; };
+  ljudknapp.onclick = () => { ljudknapp.textContent = ljud.ljud(!ljud.ljudPa) ? "Ljud på" : "Ljud av"; };
+  const LJUD = { knuff: "knuff", kast: "kast", plask: "plask", hopp: "hopp", landa: "landa", fall: "fall", ute: "ute", klot: "klot", klotfall: "klotfall", krymper: "krymper", kom: "kom", gick: "gick", vinst: "vinst", oavgjort: "oavgjort" };
 
   // ---------- huvudloopen ----------
   let ack = 0, forra = performance.now(), nu = 0;
@@ -185,16 +229,18 @@ export function startaVard(app, { lokal, bas }) {
   function rita(dt) {
     nu += dt;
     for (const h of spel.handelser) {
+      if (h.typ === "träff") ljud.spela(h.med === "boll" ? "traffBoll" : "traffKnuff");
+      else if (LJUD[h.typ]) ljud.spela(LJUD[h.typ]);
       if (h.typ === "träff" && h.med === "boll") for (let i = 0; i < 5; i++) puff(h.x + (Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 0.8, h.z + (Math.random() - 0.5) * 0.6, 1.5);
       if (h.typ === "plask") for (let i = 0; i < 4; i++) puff(h.x + (Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.6, h.z + (Math.random() - 0.5) * 0.5, 1.2);
       if (h.typ === "klotfall") for (let i = 0; i < 8; i++) puff(h.x + (Math.random() - 0.5) * h.r, Math.random() * h.r, h.z + (Math.random() - 0.5) * h.r, 2 + h.r);
     }
     spel.handelser.length = 0;
 
-    plattform.scale.set(spel.radie, 1, spel.radie);
-    kant.scale.set(spel.radie, spel.radie, 1);
-    const krymper = spel.fas === "spelar" && spel.fastid > K.KRYMP_START && spel.radie > K.MINRADIE;
-    kant.material.opacity = krymper ? 0.5 + 0.4 * Math.sin(nu * 8) : 0;
+    visaBana();
+    plattform.scale.set(spel.skala, 1, spel.skala);
+    const krymper = spel.fas === "spelar" && spel.fastid > K.KRYMP_START && spel.skala > K.MINSKALA;
+    isMat.color.copy(isFarg).lerp(varning, krymper ? 0.5 + 0.5 * Math.sin(nu * 8) : 0); // kanten blinkar rött när isen krymper
 
     // spelare
     const mjuk = 1 - Math.exp(-22 * dt);
@@ -273,6 +319,6 @@ export function startaVard(app, { lokal, bas }) {
   }
 
   // krok för automatiska tester: stega spelet och rita en bild utan att vänta på klockan
-  window.snowtime = { spel, kod, steg(sek) { for (let i = 0; i < Math.round(sek / DT); i++) spel.steg(DT); rita(Math.min(sek, 0.05)); ritaHud(); } };
+  window.snowtime = { spel, kod, ljud, steg(sek) { for (let i = 0; i < Math.round(sek / DT); i++) spel.steg(DT); rita(Math.min(sek, 0.05)); ritaHud(); } };
   if (!param.has("stilla")) requestAnimationFrame(bild);
 }

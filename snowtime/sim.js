@@ -1,11 +1,15 @@
 // Snow time: spelregler och fysik. Ingen grafik och inget nätverk här, så att allt går att testa.
 // Värddatorn kör den här och är den enda som bestämmer vad som händer.
 
+import { BANOR, paBana, sakerPunkt, startplatser, storlek } from "./banor.js";
+
 export const K = {
-  RADIE: 9, // plattformens radie när rundan börjar
-  MINRADIE: 3.2,
+  RADIE: 9, // radien på den runda banan (Rundeln) i full storlek
+  MINSKALA: 0.36, // så liten kan isen bli, som andel av full storlek
   KRYMP_START: 18, // sekunder in i rundan då isen börjar krympa
-  KRYMP_FART: 0.16, // meter per sekund
+  KRYMP_FART: 0.018, // andel av full storlek per sekund
+  HOPP: 8.6, // fart uppåt i ett hopp
+  LUFTSTYRNING: 0.35, // hur mycket man kan styra i luften
   SPELARE: 0.55, // en spelares radie
   FART: 5.4,
   ACC: 15, // låg acceleration och lite friktion: det är halt
@@ -42,9 +46,15 @@ function narma(v, mal, steg) {
 }
 
 export class Spel {
-  /** @param {() => number} slump  slumptal 0..1, utbytbart i tester */
-  constructor(slump = Math.random) {
+  /**
+   * @param {() => number} slump  slumptal 0..1, utbytbart i tester
+   * @param {{ bana?: number }} val  bana: lås spelet till en bana (annars byts banan varje runda)
+   */
+  constructor(slump = Math.random, val = {}) {
     this.slump = slump;
+    this.last = Number.isInteger(val.bana) ? val.bana : null;
+    this.banaNr = this.last ?? 0;
+    this.skala = 1; // 1 = full storlek, krymper mot MINSKALA
     this.spelare = new Map();
     this.bollar = [];
     this.klot = []; // rullade snöklot: { id, x, z, r, av: id på den som rullar eller null, rullat }
@@ -52,12 +62,24 @@ export class Spel {
     this.fas = "väntar"; // väntar (färre än två) | nedräkning | spelar | paus
     this.tid = 0;
     this.fastid = 0; // sekunder i nuvarande fas
-    this.radie = K.RADIE;
     this.runda = 0;
     this.vinnare = null; // id på den som vann senaste rundan, eller null om ingen
     this.fallna = 0; // hur många som ramlat av under rundan
     this.handelser = []; // töms av den som läser dem
     this._nasta = 0;
+  }
+
+  get bana() {
+    return BANOR[this.banaNr];
+  }
+
+  /** Den runda banans radie just nu. Finns kvar för tester och enkla jämförelser. */
+  get radie() {
+    return K.RADIE * this.skala;
+  }
+
+  pa(x, z) {
+    return paBana(this.bana, this.skala, x, z);
   }
 
   // ---------- spelare kommer och går ----------
@@ -79,7 +101,7 @@ export class Spel {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, riktning: 0,
       // inne = på plattformen, faller = på väg ner, ute = väntar på nästa runda, väntar = gick med mitt i en runda
       status: "väntar", poang: 0, tumlarTill: 0, knuffKlar: 0, bollKlar: 0, tillbaka: 0,
-      in: { x: 0, z: 0, r: false }, knuffN: null, bollN: null, vill: { knuff: false, boll: false },
+      in: { x: 0, z: 0, r: false }, knuffN: null, bollN: null, hoppN: null, vill: { knuff: false, boll: false, hopp: false },
       klot: null, // snöklotet spelaren rullar just nu
     };
     this.spelare.set(id, p);
@@ -101,7 +123,7 @@ export class Spel {
   /**
    * Det mobilen skickar. x, z: spakens läge (-1..1). k, s: räknare som ökar med ett
    * för varje tryck på knuff respektive snöboll, så att inget tryck tappas eller dubblas.
-   * r: sant så länge rulla-knappen hålls inne.
+   * h: räknare för hopp, på samma sätt. r: sant så länge rulla-knappen hålls inne.
    */
   inmatning(id, m) {
     const p = this.spelare.get(id);
@@ -122,6 +144,10 @@ export class Spel {
       if (p.bollN !== null && m.s !== p.bollN) p.vill.boll = true;
       p.bollN = m.s;
     }
+    if (Number.isInteger(m.h)) {
+      if (p.hoppN !== null && m.h !== p.hoppN) p.vill.hopp = true;
+      p.hoppN = m.h;
+    }
   }
 
   inne() {
@@ -131,8 +157,15 @@ export class Spel {
   // ---------- rundor ----------
 
   _stallUt(p) {
-    const v = this.slump() * Math.PI * 2, r = this.slump() * this.radie * 0.5;
-    Object.assign(p, { x: Math.sin(v) * r, z: Math.cos(v) * r, y: 0, vx: 0, vy: 0, vz: 0, status: "inne", tumlarTill: 0 });
+    const [x, z] = startplatser(this.bana, this.skala, 1, this.slump)[0];
+    Object.assign(p, { x, z, y: 0, vx: 0, vy: 0, vz: 0, status: "inne", tumlarTill: 0 });
+  }
+
+  _valjBana() {
+    if (this.last !== null) return this.last;
+    let nr = this.banaNr;
+    while (BANOR.length > 1 && nr === this.banaNr) nr = Math.floor(this.slump() * BANOR.length);
+    return nr;
   }
 
   _kollaStart() {
@@ -141,26 +174,27 @@ export class Spel {
 
   _nyRunda() {
     this.runda++;
+    this.banaNr = this._valjBana();
     this._stallUpp();
     this.handelser.push({ typ: "runda", nr: this.runda });
   }
 
-  /** Alla spelare i en ring på full plattform, och nedräkningen börjar om. */
+  /** Alla spelare utspridda på banan i full storlek, och nedräkningen börjar om. */
   _stallUpp() {
-    this.radie = K.RADIE;
+    this.skala = 1;
     this.bollar = [];
     this.klot = [];
     this.fallna = 0;
     this.vinnare = null;
     const alla = [...this.spelare.values()];
-    const start = this.slump() * Math.PI * 2;
+    const platser = startplatser(this.bana, 1, alla.length, this.slump);
     alla.forEach((p, i) => {
-      const v = start + (i / alla.length) * Math.PI * 2;
+      const [x, z] = platser[i];
       Object.assign(p, {
-        x: Math.sin(v) * K.RADIE * 0.62, z: Math.cos(v) * K.RADIE * 0.62, y: 0, vx: 0, vy: 0, vz: 0,
-        riktning: v + Math.PI, status: "inne", tumlarTill: 0, knuffKlar: 0, bollKlar: 0, klot: null,
+        x, z, y: 0, vx: 0, vy: 0, vz: 0,
+        riktning: Math.atan2(-x, -z), status: "inne", tumlarTill: 0, knuffKlar: 0, bollKlar: 0, klot: null,
       });
-      p.vill.knuff = p.vill.boll = false;
+      p.vill.knuff = p.vill.boll = p.vill.hopp = false;
     });
     this._fas("nedräkning");
   }
@@ -196,16 +230,17 @@ export class Spel {
       if (this.spelare.size >= 2) this._nyRunda();
       else {
         this._fas("väntar");
-        this.radie = K.RADIE;
+        this.skala = 1;
         for (const p of this.spelare.values()) this._stallUt(p);
       }
     }
     if (this.fas === "spelar" && this.spelare.size < 2 && this.fallna === 0) {
       this._fas("väntar"); // de andra lämnade: tillbaka till övning utan poäng
-      this.radie = K.RADIE;
+      this.skala = 1;
     }
-    if (this.fas === "spelar" && this.fastid > K.KRYMP_START) {
-      this.radie = Math.max(K.MINRADIE, this.radie - K.KRYMP_FART * dt);
+    if (this.fas === "spelar" && this.fastid > K.KRYMP_START && this.skala > K.MINSKALA) {
+      if (this.skala === 1) this.handelser.push({ typ: "krymper" });
+      this.skala = Math.max(K.MINSKALA, this.skala - K.KRYMP_FART * dt);
     }
 
     const stilla = this.fas === "nedräkning";
@@ -223,7 +258,7 @@ export class Spel {
     }
     this._klotKrockar();
     for (const p of this.spelare.values()) {
-      if (p.status === "inne" && Math.hypot(p.x, p.z) > this.radie) {
+      if (p.status === "inne" && p.y <= 0 && !this.pa(p.x, p.z)) { // den som är i luften faller inte förrän den landar
         p.status = "faller";
         this._slapp(p);
         if (this.fas === "spelar") this.fallna++;
@@ -231,7 +266,7 @@ export class Spel {
       }
     }
     for (const k of this.klot) {
-      if (Math.hypot(k.x, k.z) > this.radie) {
+      if (!this.pa(k.x, k.z)) {
         k.borta = true; // klotet rullade över kanten
         const p = k.av && this.spelare.get(k.av);
         if (p) p.klot = null;
@@ -307,7 +342,7 @@ export class Spel {
     for (const k of this.klot) {
       const rullare = k.av && this.spelare.get(k.av);
       for (const q of this.inne()) {
-        if (q === rullare) continue;
+        if (q === rullare || q.y > k.r * 1.7) continue; // små klot går att hoppa över
         const dx = q.x - k.x, dz = q.z - k.z, d = Math.hypot(dx, dz), minst = k.r + K.SPELARE;
         if (d >= minst) continue;
         const ux = d > 1e-6 ? dx / d : 1, uz = d > 1e-6 ? dz / d : 0;
@@ -322,19 +357,37 @@ export class Spel {
 
   _ror(p, dt, stilla) {
     const styr = !stilla && this.tid >= p.tumlarTill;
+    const iLuften = p.y > 0 || p.vy > 0;
     const ix = styr ? p.in.x : 0, iz = styr ? p.in.z : 0;
+    if (p.vill.hopp) {
+      p.vill.hopp = false;
+      if (styr && !iLuften && !p.klot) {
+        p.vy = K.HOPP;
+        this.handelser.push({ typ: "hopp", id: p.id });
+      }
+    }
     if (Math.hypot(ix, iz) > 0.15) {
       const fart = K.FART / (1 + (p.klot ? p.klot.r * K.KLOT_TROG : 0)); // ett stort klot är tungt
-      p.vx = narma(p.vx, ix * fart, K.ACC * dt);
-      p.vz = narma(p.vz, iz * fart, K.ACC * dt);
+      const acc = K.ACC * (iLuften ? K.LUFTSTYRNING : 1) * dt;
+      p.vx = narma(p.vx, ix * fart, acc);
+      p.vz = narma(p.vz, iz * fart, acc);
       p.riktning = Math.atan2(ix, iz);
-    } else {
+    } else if (!iLuften) {
       const k = Math.exp(-K.FRIKTION * dt);
       p.vx *= k;
       p.vz *= k;
     }
     p.x += p.vx * dt;
     p.z += p.vz * dt;
+    if (p.y > 0 || p.vy > 0) {
+      p.vy -= K.GRAVITATION * dt;
+      p.y += p.vy * dt;
+      if (p.y <= 0) {
+        p.y = 0;
+        p.vy = 0;
+        this.handelser.push({ typ: "landa", id: p.id });
+      }
+    }
   }
 
   _faller(p, dt) {
@@ -355,7 +408,7 @@ export class Spel {
       for (let j = i + 1; j < alla.length; j++) {
         const a = alla[i], b = alla[j];
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), minst = K.SPELARE * 2;
-        if (d >= minst) continue;
+        if (d >= minst || Math.abs(a.y - b.y) > 0.9) continue; // den som hoppar över någon krockar inte
         const ux = d > 1e-6 ? dx / d : 1, uz = d > 1e-6 ? dz / d : 0;
         const flytt = (minst - d) / 2;
         a.x -= ux * flytt; a.z -= uz * flytt;
@@ -381,7 +434,7 @@ export class Spel {
         p.knuffKlar = this.tid + K.KNUFF_VILA;
         this.handelser.push({ typ: "knuff", id: p.id });
         for (const q of this.inne()) {
-          if (q === p) continue;
+          if (q === p || q.y > 1) continue; // den som är högt upp i ett hopp går inte att knuffa
           const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
           if (d > K.KNUFF_RACKVIDD) continue;
           const ux = d > 1e-6 ? dx / d : rx, uz = d > 1e-6 ? dz / d : rz;
@@ -412,7 +465,7 @@ export class Spel {
         continue;
       }
       for (const q of this.inne()) {
-        if (q.id === b.av || Math.hypot(q.x - b.x, q.z - b.z) > K.SPELARE + K.BOLL_RADIE) continue;
+        if (q.id === b.av || q.y > 0.9 || Math.hypot(q.x - b.x, q.z - b.z) > K.SPELARE + K.BOLL_RADIE) continue; // hoppa över bollen
         const l = Math.hypot(b.vx, b.vz) || 1;
         q.vx += (b.vx / l) * K.BOLL_KRAFT;
         q.vz += (b.vz / l) * K.BOLL_KRAFT;

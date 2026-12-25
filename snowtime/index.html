@@ -8,12 +8,12 @@
 <style>
   :root { --natt: #0b1d3a; --is: #cfe8ff; --sno: #ffffff; --guld: #ffd166; --rod: #e63946; --kort: #14305cee; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--natt); color: var(--sno); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; overscroll-behavior: none; }
-  #app { height: 100%; }
+  html, body { margin: 0; height: 100%; background: var(--natt); color: var(--sno); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  #app { height: 100vh; height: 100dvh; overflow-x: hidden; overflow-y: auto; }
   canvas { display: block; }
-  .mitt { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; }
+  .mitt { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; }
   .kort { background: var(--kort); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: min(380px, 92vw); }
-  h1 { margin: 0; font-size: 3.2rem; letter-spacing: .04em; color: var(--sno); text-shadow: 0 3px 0 #1f6fd1; }
+  h1 { margin: 0; font-size: clamp(2rem, 11vw, 3.2rem); letter-spacing: .04em; color: var(--sno); text-shadow: 0 3px 0 #1f6fd1; }
   input[type=text] { font: inherit; font-size: 1.3rem; padding: 12px 14px; border-radius: 12px; border: 0; text-align: center; width: 100%; }
   .knapp { font: inherit; font-size: 1.2rem; font-weight: 700; border: 0; border-radius: 12px; padding: 13px 18px; background: var(--guld); color: #3a2a00; cursor: pointer; }
   .knapp.tyst { background: #ffffff22; color: var(--sno); }
@@ -36,42 +36,57 @@
   #besked { position: absolute; left: 50%; top: 2vw; transform: translateX(-50%); background: var(--kort); border-radius: 3vw; padding: .7vw 2vw; font-size: 1.7vw; font-weight: 700; white-space: nowrap; }
   #stort { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 7vw; font-weight: 900; text-align: center; text-shadow: 0 .4vw 0 #0b1d3a, 0 0 2vw #0b1d3a; white-space: nowrap; }
   #stort small { display: block; font-size: 2.4vw; font-weight: 700; }
+  #ljudknappar { position: absolute; right: 2.2vw; bottom: 1.6vw; display: flex; gap: .6vw; pointer-events: auto; }
+  #ljudknappar button { font: inherit; font-size: 1.05vw; border: 0; border-radius: .7vw; padding: .5vw .9vw; background: #ffffff1f; color: #fff; cursor: pointer; }
+  #ljudstart { position: absolute; left: 50%; bottom: 7vw; transform: translateX(-50%); background: var(--guld); color: #3a2a00; border-radius: 1.2vw; padding: .9vw 2vw; font-size: 1.6vw; }
   #natfel { position: absolute; left: 50%; bottom: 2vw; transform: translateX(-50%); background: var(--rod); border-radius: 1vw; padding: .5vw 1.4vw; font-size: 1.3vw; display: none; }
 
   /* ---------- mobilen ---------- */
-  #kontroll { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; touch-action: none; user-select: none; -webkit-user-select: none; }
-  #topp { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: #00000033; }
-  #topp .prick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; flex: none; }
-  #topp .namn { font-weight: 700; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #topp .lage { flex: 1; text-align: center; font-size: 1rem; }
-  #topp .poang { font-weight: 800; font-size: 1.3rem; color: var(--guld); white-space: nowrap; }
-  #ytor { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
-  #spakyta { position: relative; }
+  /* Höjden mäts i dvh, den del av skärmen som faktiskt syns när webbläsarens fält är framme. */
+  #kontroll { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #topp { background: #00000033; padding: 6px 12px; display: grid; gap: 2px; min-width: 0; }
+  #topp .vem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #topp .prick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  #topp .namn { flex: 1; min-width: 0; font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topp .lage { text-align: center; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topp .poang { font-weight: 800; font-size: 1.2rem; color: var(--guld); white-space: nowrap; flex: none; }
+  /* stående mobil: knapparna överst, spaken under. Liggande: spaken till vänster, knapparna till höger. */
+  #ytor { display: grid; grid-template-rows: minmax(0, 46fr) minmax(0, 54fr); min-height: 0; min-width: 0; }
+  #spakyta { position: relative; min-height: 0; order: 2; }
   #spakyta .tips { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .35; font-size: 1rem; pointer-events: none; }
   #spak { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: #ffffff1c; border: 2px solid #ffffff44; display: none; pointer-events: none; }
   #spak i { position: absolute; left: 45px; top: 45px; width: 60px; height: 60px; border-radius: 50%; background: #ffffffcc; }
-  #knappar { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; padding: 12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
-  #knappar button { font: inherit; font-size: 1.25rem; font-weight: 800; border: 0; border-radius: 22px; color: #fff; touch-action: none; }
-  #knappar button small { display: block; font-size: .8rem; font-weight: 600; opacity: .85; }
+  #knappar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 10px; min-height: 0; min-width: 0; order: 1; }
+  #knappar button { font: inherit; font-size: clamp(.95rem, 4.6vmin, 1.4rem); font-weight: 800; border: 0; border-radius: 18px; color: #fff; touch-action: none; min-width: 0; min-height: 0; overflow: hidden; padding: 4px; }
+  #knappar button small { display: block; font-size: .7em; font-weight: 600; opacity: .85; }
   #knuff { background: var(--rod); }
   #boll { background: #1f6fd1; }
-  #rulla { background: #5b6c8a; grid-column: 1 / 3; }
+  #hopp { background: #2a9d8f; }
+  #rulla { background: #5b6c8a; }
   #knappar button.nere { filter: brightness(1.35); transform: scale(.97); }
   #kontroll.ute #knappar, #kontroll.ute #spakyta { opacity: .35; }
+  @media (orientation: landscape) {
+    #ytor { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #spakyta { order: 1; }
+    #knappar { order: 2; }
+    #topp { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 4px 12px; }
+    #topp .namn { flex: none; max-width: 28vw; }
+  }
   #byt { font: inherit; font-size: .85rem; border: 0; border-radius: 10px; padding: 7px 10px; background: #ffffff22; color: #fff; white-space: nowrap; }
 
   /* ---------- välj gubbe ---------- */
-  .valj { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
-  .valj canvas { width: min(64vw, 40vh, 300px); aspect-ratio: 1; height: auto; }
+  .valj { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+  .valj canvas { width: min(64vw, 38dvh, 300px); aspect-ratio: 1; height: auto; flex: none; }
   .valj .val { display: flex; flex-direction: column; gap: 10px; width: min(360px, 92vw); text-align: center; }
   .valj .val b { font-size: 1.3rem; }
-  .valj .rad { display: flex; gap: 10px; align-items: center; }
-  .valj .rad span { flex: 1; font-size: 1.25rem; font-weight: 700; background: var(--kort); border-radius: 12px; padding: 12px 6px; }
+  .valj .rad { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .valj .rad span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.15rem; font-weight: 700; background: var(--kort); border-radius: 12px; padding: 12px 6px; }
   .valj .rad button[data-v] { font: inherit; font-size: 1.9rem; font-weight: 800; line-height: 1; width: 56px; height: 50px; border: 0; border-radius: 12px; background: #ffffff22; color: #fff; }
   .valj .rad .knapp { flex: 1; }
   @media (orientation: landscape) and (max-height: 520px) {
     .valj { flex-direction: row; gap: 24px; }
-    .valj canvas { width: min(38vw, 78vh); }
+    .valj canvas { width: min(36vw, 74dvh); }
     .valj .val { width: min(340px, 48vw); }
   }
 </style>
