@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Snow time</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --natt: #0b1d3a; --is: #cfe8ff; --sno: #ffffff; --guld: #ffd166; --rod: #e63946; --kort: #14305cee; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--natt); color: var(--sno); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; overscroll-behavior: none; }
+  #app { height: 100%; }
+  canvas { display: block; }
+  .mitt { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; }
+  .kort { background: var(--kort); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: min(380px, 92vw); }
+  h1 { margin: 0; font-size: 3.2rem; letter-spacing: .04em; color: var(--sno); text-shadow: 0 3px 0 #1f6fd1; }
+  input[type=text] { font: inherit; font-size: 1.3rem; padding: 12px 14px; border-radius: 12px; border: 0; text-align: center; width: 100%; }
+  .knapp { font: inherit; font-size: 1.2rem; font-weight: 700; border: 0; border-radius: 12px; padding: 13px 18px; background: var(--guld); color: #3a2a00; cursor: pointer; }
+  .knapp.tyst { background: #ffffff22; color: var(--sno); }
+  .svag { opacity: .75; font-size: .95rem; }
+  .fel { color: #ffb4b4; min-height: 1.2em; }
+
+  /* ---------- värdskärmen ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #titel { position: absolute; left: 2.2vw; top: 1.6vw; font-size: 3.4vw; font-weight: 800; letter-spacing: .05em; text-shadow: 0 .25vw 0 #1f6fd1; }
+  #anslut { position: absolute; left: 2.2vw; bottom: 2vw; background: var(--kort); border-radius: 1.2vw; padding: 1vw; display: flex; gap: 1vw; align-items: center; }
+  #anslut .qr { width: 9vw; height: 9vw; background: #fff; border-radius: .6vw; padding: .3vw; }
+  #anslut .qr svg { width: 100%; height: 100%; display: block; }
+  #anslut .text { font-size: 1.25vw; line-height: 1.5; }
+  #anslut .kod { font-size: 3vw; font-weight: 800; letter-spacing: .15em; color: var(--guld); }
+  #tavla { position: absolute; right: 2.2vw; top: 1.8vw; background: var(--kort); border-radius: 1.2vw; padding: 1vw 1.2vw; min-width: 17vw; font-size: 1.45vw; }
+  #tavla .rubrik { font-size: 1.1vw; opacity: .7; text-transform: uppercase; letter-spacing: .12em; margin-bottom: .5vw; }
+  #tavla .rad { display: flex; align-items: center; gap: .7vw; padding: .28vw 0; }
+  #tavla .rad.ute { opacity: .45; }
+  #tavla .prick { width: 1.2vw; height: 1.2vw; border-radius: 50%; flex: none; border: .15vw solid #fff8; }
+  #tavla .namn { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 13vw; }
+  #tavla .poang { font-weight: 800; color: var(--guld); }
+  #besked { position: absolute; left: 50%; top: 2vw; transform: translateX(-50%); background: var(--kort); border-radius: 3vw; padding: .7vw 2vw; font-size: 1.7vw; font-weight: 700; white-space: nowrap; }
+  #stort { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 7vw; font-weight: 900; text-align: center; text-shadow: 0 .4vw 0 #0b1d3a, 0 0 2vw #0b1d3a; white-space: nowrap; }
+  #stort small { display: block; font-size: 2.4vw; font-weight: 700; }
+  #natfel { position: absolute; left: 50%; bottom: 2vw; transform: translateX(-50%); background: var(--rod); border-radius: 1vw; padding: .5vw 1.4vw; font-size: 1.3vw; display: none; }
+
+  /* ---------- mobilen ---------- */
+  #kontroll { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #topp { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: #00000033; }
+  #topp .prick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  #topp .namn { font-weight: 700; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topp .lage { flex: 1; text-align: center; font-size: 1rem; }
+  #topp .poang { font-weight: 800; font-size: 1.3rem; color: var(--guld); white-space: nowrap; }
+  #ytor { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+  #spakyta { position: relative; }
+  #spakyta .tips { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .35; font-size: 1rem; pointer-events: none; }
+  #spak { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: #ffffff1c; border: 2px solid #ffffff44; display: none; pointer-events: none; }
+  #spak i { position: absolute; left: 45px; top: 45px; width: 60px; height: 60px; border-radius: 50%; background: #ffffffcc; }
+  #knappar { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; padding: 12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
+  #knappar button { font: inherit; font-size: 1.25rem; font-weight: 800; border: 0; border-radius: 22px; color: #fff; touch-action: none; }
+  #knappar button small { display: block; font-size: .8rem; font-weight: 600; opacity: .85; }
+  #knuff { background: var(--rod); }
+  #boll { background: #1f6fd1; }
+  #rulla { background: #5b6c8a; grid-column: 1 / 3; }
+  #knappar button.nere { filter: brightness(1.35); transform: scale(.97); }
+  #kontroll.ute #knappar, #kontroll.ute #spakyta { opacity: .35; }
+  #byt { font: inherit; font-size: .85rem; border: 0; border-radius: 10px; padding: 7px 10px; background: #ffffff22; color: #fff; white-space: nowrap; }
+
+  /* ---------- välj gubbe ---------- */
+  .valj { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+  .valj canvas { width: min(64vw, 40vh, 300px); aspect-ratio: 1; height: auto; }
+  .valj .val { display: flex; flex-direction: column; gap: 10px; width: min(360px, 92vw); text-align: center; }
+  .valj .val b { font-size: 1.3rem; }
+  .valj .rad { display: flex; gap: 10px; align-items: center; }
+  .valj .rad span { flex: 1; font-size: 1.25rem; font-weight: 700; background: var(--kort); border-radius: 12px; padding: 12px 6px; }
+  .valj .rad button[data-v] { font: inherit; font-size: 1.9rem; font-weight: 800; line-height: 1; width: 56px; height: 50px; border: 0; border-radius: 12px; background: #ffffff22; color: #fff; }
+  .valj .rad .knapp { flex: 1; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .valj { flex-direction: row; gap: 24px; }
+    .valj canvas { width: min(38vw, 78vh); }
+    .valj .val { width: min(340px, 48vw); }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+// Snow time. En värddator visar spelet på tv:n, och alla spelar med mobilen som kontroll.
+//   index.html              startsida: gå med eller starta som värd
+//   index.html?host=1       värdskärmen
+//   index.html?spela=KOD    mobilens kontroll
+//   lägg till &lokal för att testa med flikar i samma webbläsare, utan nätverk
+//   index.html?spela=KOD&bots=4   låtsasspelare
+const p = new URLSearchParams(location.search);
+const lokal = p.has("lokal");
+const app = document.getElementById("app");
+const bas = location.href.split("?")[0].split("#")[0];
+const med = (u) => (lokal ? u + "&lokal=1" : u);
+
+function laddaSkript(src) {
+  return new Promise((klar) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = klar; document.head.append(s); });
+}
+
+if (p.has("host")) {
+  if (!lokal) await laddaSkript("lib/mqtt.min.js");
+  await laddaSkript("lib/qrcode.js");
+  (await import("./varden.js")).startaVard(app, { lokal, bas });
+} else if (p.get("spela")) {
+  if (!lokal) await laddaSkript("lib/mqtt.min.js");
+  const kod = p.get("spela").toUpperCase().slice(0, 4);
+  if (p.has("bots")) (await import("./botar.js")).startaBotar(app, { kod, lokal, antal: Math.min(11, Number(p.get("bots")) || 3) });
+  else (await import("./mobil.js")).startaMobil(app, { kod, lokal });
+} else {
+  app.innerHTML = `<div class="mitt"><h1>SNOW TIME</h1>
+    <div class="kort"><b>Gå med i spelet</b><input id="kod" type="text" placeholder="Spelkod, t.ex. ABCD" maxlength="4" autocapitalize="characters" autocomplete="off"><button class="knapp" id="ga">Gå med</button></div>
+    <div class="kort"><b>Är du värd?</b><span class="svag">Öppna den här sidan på datorn som visas på tv:n.</span><button class="knapp tyst" id="vard">Starta som värd</button></div></div>`;
+  const kod = document.getElementById("kod");
+  const ga = () => { const c = kod.value.trim().toUpperCase(); if (c.length === 4) location.href = med(bas + "?spela=" + c); };
+  document.getElementById("ga").onclick = ga;
+  kod.addEventListener("keydown", (e) => { if (e.key === "Enter") ga(); });
+  document.getElementById("vard").onclick = () => { location.href = med(bas + "?host=1"); };
+}
+</script>
+</body>
+</html>
