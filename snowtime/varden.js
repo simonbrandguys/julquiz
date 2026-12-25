@@ -25,11 +25,11 @@ export function startaVard(app, { lokal, bas }) {
       <div id="besked"></div>
       <div id="stort"></div>
       <div id="tavla"></div>
-      <div id="anslut"><div class="qr"></div><div class="text">Skanna koden eller gå in på<br><b>${bas.replace(/^https?:\/\//, "")}</b><div class="kod">${kod}</div></div></div>
+      <div id="anslut"><div class="qr"></div></div>
       <div id="natfel"></div>
     </div>`;
   const $ = (s) => app.querySelector(s);
-  try { const qr = qrcode(0, "M"); qr.addData(lank); qr.make(); $(".qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); } catch (e) { $(".qr").style.display = "none"; }
+  try { const qr = qrcode(0, "M"); qr.addData(lank); qr.make(); $(".qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); } catch (e) { $("#anslut").style.display = "none"; }
 
   // ---------- nätverk ----------
   const natfel = $("#natfel");
@@ -154,7 +154,7 @@ export function startaVard(app, { lokal, bas }) {
       : `<div class="rad" style="opacity:.7">Ingen har gått med än</div>`);
     const kvar = spel.inne().length;
     if (spel.fas === "väntar") {
-      besked.textContent = alla.length ? "Övning. Rundan börjar när en till går med." : "Skanna koden med mobilen för att gå med";
+      besked.textContent = alla.length ? "Övning. Rundan börjar när en till går med." : "Väntar på spelare";
       stort.innerHTML = "";
     } else if (spel.fas === "nedräkning") {
       besked.textContent = `Runda ${spel.runda}`;
@@ -273,6 +273,6 @@ export function startaVard(app, { lokal, bas }) {
   }
 
   // krok för automatiska tester: stega spelet och rita en bild utan att vänta på klockan
-  window.snowtime = { spel, steg(sek) { for (let i = 0; i < Math.round(sek / DT); i++) spel.steg(DT); rita(Math.min(sek, 0.05)); ritaHud(); } };
+  window.snowtime = { spel, kod, steg(sek) { for (let i = 0; i < Math.round(sek / DT); i++) spel.steg(DT); rita(Math.min(sek, 0.05)); ritaHud(); } };
   if (!param.has("stilla")) requestAnimationFrame(bild);
 }

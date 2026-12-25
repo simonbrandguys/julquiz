@@ -21,7 +21,7 @@ Herre på täppan på en isskiva. Värddatorn visar spelet på tv:n och alla spe
 Sidan måste ligga på en webbadress som mobilerna når. Den består bara av vanliga filer och behöver ingen server.
 
 - Värd: öppna sidan på datorn som visas på tv:n och välj "Starta som värd". Låt fliken ligga framme, spelet står still om den göms.
-- Spelare: skanna QR-koden på tv:n, eller gå in på adressen och skriv spelkoden.
+- Spelare: skanna QR-koden på tv:n.
 
 ## Testa utan mobiler
 
