@@ -46,6 +46,7 @@ export function startaMobil(app, { kod, lokal }) {
       namn = ruta.value.replace(/\s+/g, " ").trim().slice(0, NAMN_MAX);
       if (!namn) return;
       minne.spara("snowtime-namn", namn);
+      ruta.blur(); // stäng tangentbordet innan nästa skärm ritas
       valj();
     };
     document.getElementById("ga").onclick = ga;
@@ -81,6 +82,9 @@ export function startaMobil(app, { kod, lokal }) {
       </div></div>`;
     const $ = (s) => app.querySelector(s);
     const rot = $("#kontroll"), lage = $(".lage");
+    // efter att man skrivit sitt namn kan sidan ligga kvar förskjuten bakom tangentbordet: tillbaka högst upp
+    document.activeElement?.blur?.();
+    for (const ms of [0, 150, 600]) setTimeout(() => { scrollTo(0, 0); window.matSkarm?.(); }, ms);
     $(".namn").textContent = namn;
 
     const ut = { x: 0, z: 0, k: 0, s: 0, h: 0, r: false };

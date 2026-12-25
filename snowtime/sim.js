@@ -1,10 +1,11 @@
 // Snow time: spelregler och fysik. Ingen grafik och inget nätverk här, så att allt går att testa.
 // Värddatorn kör den här och är den enda som bestämmer vad som händer.
 
-import { BANOR, paBana, sakerPunkt, startplatser, storlek } from "./banor.js";
+import { BANOR, STORLEK, markhojd, paBana, platt, pyntNu, startplatser } from "./banor.js";
 
 export const K = {
-  RADIE: 9, // radien på den runda banan (Rundeln) i full storlek
+  RADIE: 9 * STORLEK, // radien på den runda banan (Rundeln) i full storlek
+  STEG: 0.45, // så hög kant kan man kliva upp på utan att hoppa
   MINSKALA: 0.36, // så liten kan isen bli, som andel av full storlek
   KRYMP_START: 18, // sekunder in i rundan då isen börjar krympa
   KRYMP_FART: 0.018, // andel av full storlek per sekund
@@ -48,11 +49,13 @@ function narma(v, mal, steg) {
 export class Spel {
   /**
    * @param {() => number} slump  slumptal 0..1, utbytbart i tester
-   * @param {{ bana?: number }} val  bana: lås spelet till en bana (annars byts banan varje runda)
+   * @param {{ bana?: number, platt?: boolean }} val  bana: lås spelet till en bana (annars byts banan varje runda).
+   *   platt: banorna utan höjder och pynt, för tester av grundreglerna.
    */
   constructor(slump = Math.random, val = {}) {
     this.slump = slump;
     this.last = Number.isInteger(val.bana) ? val.bana : null;
+    this.banor = val.platt ? BANOR.map(platt) : BANOR;
     this.banaNr = this.last ?? 0;
     this.skala = 1; // 1 = full storlek, krymper mot MINSKALA
     this.spelare = new Map();
@@ -70,7 +73,7 @@ export class Spel {
   }
 
   get bana() {
-    return BANOR[this.banaNr];
+    return this.banor[this.banaNr];
   }
 
   /** Den runda banans radie just nu. Finns kvar för tester och enkla jämförelser. */
@@ -80,6 +83,11 @@ export class Spel {
 
   pa(x, z) {
     return paBana(this.bana, this.skala, x, z);
+  }
+
+  /** Markens höjd över isen i punkten: 0 på isen, mer på plattformar och ramper. */
+  mark(x, z) {
+    return markhojd(this.bana, this.skala, x, z);
   }
 
   // ---------- spelare kommer och går ----------
@@ -98,7 +106,7 @@ export class Spel {
     const p = {
       id, namn: namn || DJUR[nr % DJUR.length], farg: FARGER[nr % FARGER.length],
       djur: heltal(val.djur, DJUR.length, nr % DJUR.length), hatt: heltal(val.hatt, ANTAL_HATTAR, nr % ANTAL_HATTAR),
-      x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, riktning: 0,
+      x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, riktning: 0, luft: false,
       // inne = på plattformen, faller = på väg ner, ute = väntar på nästa runda, väntar = gick med mitt i en runda
       status: "väntar", poang: 0, tumlarTill: 0, knuffKlar: 0, bollKlar: 0, tillbaka: 0,
       in: { x: 0, z: 0, r: false }, knuffN: null, bollN: null, hoppN: null, vill: { knuff: false, boll: false, hopp: false },
@@ -158,7 +166,7 @@ export class Spel {
 
   _stallUt(p) {
     const [x, z] = startplatser(this.bana, this.skala, 1, this.slump)[0];
-    Object.assign(p, { x, z, y: 0, vx: 0, vy: 0, vz: 0, status: "inne", tumlarTill: 0 });
+    Object.assign(p, { x, z, y: 0, vx: 0, vy: 0, vz: 0, luft: false, status: "inne", tumlarTill: 0 });
   }
 
   _valjBana() {
@@ -191,7 +199,7 @@ export class Spel {
     alla.forEach((p, i) => {
       const [x, z] = platser[i];
       Object.assign(p, {
-        x, z, y: 0, vx: 0, vy: 0, vz: 0,
+        x, z, y: 0, vx: 0, vy: 0, vz: 0, luft: false,
         riktning: Math.atan2(-x, -z), status: "inne", tumlarTill: 0, knuffKlar: 0, bollKlar: 0, klot: null,
       });
       p.vill.knuff = p.vill.boll = p.vill.hopp = false;
@@ -258,7 +266,7 @@ export class Spel {
     }
     this._klotKrockar();
     for (const p of this.spelare.values()) {
-      if (p.status === "inne" && p.y <= 0 && !this.pa(p.x, p.z)) { // den som är i luften faller inte förrän den landar
+      if (p.status === "inne" && !p.luft && !this.pa(p.x, p.z)) { // den som är i luften faller inte förrän den landar
         p.status = "faller";
         this._slapp(p);
         if (this.fas === "spelar") this.fallna++;
@@ -289,7 +297,7 @@ export class Spel {
 
   _rulla(dt) {
     for (const p of this.spelare.values()) {
-      const kan = p.status === "inne" && this.tid >= p.tumlarTill;
+      const kan = p.status === "inne" && this.tid >= p.tumlarTill && !p.luft && p.y < 0.3; // klot rullas bara nere på isen
       if (!kan || !p.in.r) {
         this._slapp(p);
         continue;
@@ -338,6 +346,40 @@ export class Spel {
         if (in_ < 0) { p.vx -= ux * in_; p.vz -= uz * in_; }
       }
     }
+    // pynt och plattformar stoppar ett klot som rullas
+    const pynt = pyntNu(this.bana, this.skala);
+    for (const k of this.klot) {
+      const p = k.av && this.spelare.get(k.av);
+      if (!p) continue;
+      for (const h of pynt) {
+        const dx = k.x - h.x, dz = k.z - h.z, d = Math.hypot(dx, dz), minst = k.r + h.r;
+        if (d >= minst) continue;
+        const ux = d > 1e-6 ? dx / d : 1, uz = d > 1e-6 ? dz / d : 0, flytt = minst - d;
+        k.x += ux * flytt; k.z += uz * flytt;
+        p.x += ux * flytt; p.z += uz * flytt;
+        const in_ = p.vx * ux + p.vz * uz;
+        if (in_ < 0) { p.vx -= ux * in_; p.vz -= uz * in_; }
+      }
+      const rx = Math.sin(p.riktning), rz = Math.cos(p.riktning);
+      for (let i = 0; i < 8 && this.mark(k.x + rx * k.r * 0.6, k.z + rz * k.r * 0.6) > K.STEG; i++) {
+        k.x -= rx * 0.12; k.z -= rz * 0.12;
+        p.x -= rx * 0.12; p.z -= rz * 0.12;
+        p.vx = p.vz = 0;
+      }
+    }
+    // pynt står i vägen för spelare, om de inte är högre upp än pyntet
+    for (const h of pynt) {
+      for (const q of this.inne()) {
+        if (q.y > h.h * 0.6) continue; // lågt pynt går att hoppa över
+        const dx = q.x - h.x, dz = q.z - h.z, d = Math.hypot(dx, dz), minst = h.r + K.SPELARE;
+        if (d >= minst) continue;
+        const ux = d > 1e-6 ? dx / d : 1, uz = d > 1e-6 ? dz / d : 0;
+        q.x += ux * (minst - d);
+        q.z += uz * (minst - d);
+        const in_ = q.vx * ux + q.vz * uz;
+        if (in_ < 0) { q.vx -= ux * in_ * 1.3; q.vz -= uz * in_ * 1.3; } // en liten studs
+      }
+    }
     // klot är hinder: spelare kommer inte igenom, och ett klot som rullas föser undan dem
     for (const k of this.klot) {
       const rullare = k.av && this.spelare.get(k.av);
@@ -357,37 +399,48 @@ export class Spel {
 
   _ror(p, dt, stilla) {
     const styr = !stilla && this.tid >= p.tumlarTill;
-    const iLuften = p.y > 0 || p.vy > 0;
+    let mark = this.mark(p.x, p.z);
+    if (p.y < mark) p.y = mark; // isen krympte in en plattform under spelaren: hamna ovanpå
     const ix = styr ? p.in.x : 0, iz = styr ? p.in.z : 0;
     if (p.vill.hopp) {
       p.vill.hopp = false;
-      if (styr && !iLuften && !p.klot) {
+      if (styr && !p.luft && !p.klot) {
         p.vy = K.HOPP;
+        p.luft = true;
         this.handelser.push({ typ: "hopp", id: p.id });
       }
     }
     if (Math.hypot(ix, iz) > 0.15) {
       const fart = K.FART / (1 + (p.klot ? p.klot.r * K.KLOT_TROG : 0)); // ett stort klot är tungt
-      const acc = K.ACC * (iLuften ? K.LUFTSTYRNING : 1) * dt;
+      const acc = K.ACC * (p.luft ? K.LUFTSTYRNING : 1) * dt;
       p.vx = narma(p.vx, ix * fart, acc);
       p.vz = narma(p.vz, iz * fart, acc);
       p.riktning = Math.atan2(ix, iz);
-    } else if (!iLuften) {
+    } else if (!p.luft) {
       const k = Math.exp(-K.FRIKTION * dt);
       p.vx *= k;
       p.vz *= k;
     }
-    p.x += p.vx * dt;
-    p.z += p.vz * dt;
-    if (p.y > 0 || p.vy > 0) {
+    // vågrätt, en axel i taget, så att man glider längs väggar i stället för att fastna
+    const nyX = p.x + p.vx * dt;
+    if (this.mark(nyX, p.z) - p.y > K.STEG) p.vx = 0; // en kant som är för hög att kliva upp på
+    else p.x = nyX;
+    const nyZ = p.z + p.vz * dt;
+    if (this.mark(p.x, nyZ) - p.y > K.STEG) p.vz = 0;
+    else p.z = nyZ;
+    // lodrätt: följ marken, eller fall om man hoppat eller klivit ut över en kant
+    mark = this.mark(p.x, p.z);
+    if (!p.luft && p.y - mark > K.STEG) p.luft = true;
+    if (p.luft) {
       p.vy -= K.GRAVITATION * dt;
       p.y += p.vy * dt;
-      if (p.y <= 0) {
-        p.y = 0;
+      if (p.y <= mark && p.vy <= 0) {
+        p.y = mark;
         p.vy = 0;
+        p.luft = false;
         this.handelser.push({ typ: "landa", id: p.id });
       }
-    }
+    } else p.y = mark; // går upp och ner för ramper
   }
 
   _faller(p, dt) {
@@ -434,7 +487,7 @@ export class Spel {
         p.knuffKlar = this.tid + K.KNUFF_VILA;
         this.handelser.push({ typ: "knuff", id: p.id });
         for (const q of this.inne()) {
-          if (q === p || q.y > 1) continue; // den som är högt upp i ett hopp går inte att knuffa
+          if (q === p || Math.abs(q.y - p.y) > 0.9) continue; // den som är högt upp i ett hopp, eller en våning upp, går inte att knuffa
           const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
           if (d > K.KNUFF_RACKVIDD) continue;
           const ux = d > 1e-6 ? dx / d : rx, uz = d > 1e-6 ? dz / d : rz;
@@ -448,24 +501,28 @@ export class Spel {
       }
       if (boll && !p.klot && this.tid >= p.bollKlar) {
         p.bollKlar = this.tid + K.BOLL_VILA;
-        this.bollar.push({ av: p.id, x: p.x + rx * 0.8, z: p.z + rz * 0.8, vx: rx * K.BOLL_FART, vz: rz * K.BOLL_FART, liv: K.BOLL_LIV });
+        this.bollar.push({ av: p.id, x: p.x + rx * 0.8, y: p.y + 0.85, z: p.z + rz * 0.8, vx: rx * K.BOLL_FART, vz: rz * K.BOLL_FART, liv: K.BOLL_LIV });
         this.handelser.push({ typ: "kast", id: p.id });
       }
     }
   }
 
   _bollar(dt) {
+    const pynt = pyntNu(this.bana, this.skala);
     for (const b of this.bollar) {
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.liv -= dt;
-      if (this.klot.some((k) => Math.hypot(k.x - b.x, k.z - b.z) < k.r + K.BOLL_RADIE)) {
-        b.liv = 0; // klot fungerar som skydd
+      const iVagen = this.klot.some((k) => b.y < k.r * 2 && Math.hypot(k.x - b.x, k.z - b.z) < k.r + K.BOLL_RADIE)
+        || pynt.some((h) => b.y < h.h && Math.hypot(h.x - b.x, h.z - b.z) < h.r + K.BOLL_RADIE)
+        || this.mark(b.x, b.z) > b.y;
+      if (iVagen) {
+        b.liv = 0; // klot, pynt och plattformar fungerar som skydd
         this.handelser.push({ typ: "plask", x: b.x, z: b.z });
         continue;
       }
       for (const q of this.inne()) {
-        if (q.id === b.av || q.y > 0.9 || Math.hypot(q.x - b.x, q.z - b.z) > K.SPELARE + K.BOLL_RADIE) continue; // hoppa över bollen
+        if (q.id === b.av || Math.abs(q.y + 0.7 - b.y) > 0.9 || Math.hypot(q.x - b.x, q.z - b.z) > K.SPELARE + K.BOLL_RADIE) continue; // bollen går under den som hoppar, och förbi den som står en våning upp
         const l = Math.hypot(b.vx, b.vz) || 1;
         q.vx += (b.vx / l) * K.BOLL_KRAFT;
         q.vz += (b.vz / l) * K.BOLL_KRAFT;

@@ -8,6 +8,8 @@ Herre på täppan på en isskiva. Värddatorn visar spelet på tv:n och alla spe
 
 - Alla står på en isplattform. Det är halt.
 - Det finns tio banor i olika former, några med hål: Rundeln, Munken, Fyrkanten, Korset, Stjärnan, Schweizerosten, Hanteln, Julgranen, Snöflingan och Öarna. Banan byts varje runda.
+- På varje bana finns plattformar en våning upp: stora julklappar, isblock och ett pepparkakshus. Man går upp via en snöramp eller hoppar upp. Den som står däruppe nås inte av knuffar och snöbollar nerifrån.
+- Banorna är pyntade med granar, snöiga träd, tomtar och julklappar. De står i vägen och stoppar snöbollar. Tomtar och klappar går att hoppa över.
 - Hoppa för att ta sig över hål och smala gap, och för att slippa undan snöbollar och knuffar. Den som landar utanför isen ramlar av.
 - Knuffa ner de andra, eller kasta snöboll så att de glider över kanten. Den som ramlar av är ute ur rundan.
 - Sist kvar på isen får en poäng. Sedan börjar en ny runda av sig själv.
@@ -40,7 +42,8 @@ Reglerna har egna tester: `node --test test/*.test.js`
 ## Filer
 
 - `sim.js` regler och fysik, utan grafik och nätverk
-- `banor.js` banornas former
+- `banor.js` banornas former, plattformar, ramper och pynt
+- `pynt3d.js` hur plattformar och pynt ser ut på tv:n
 - `ljud.js` ljudeffekter och julmusik, skapade direkt i webbläsaren utan ljudfiler
 - `varden.js` värdskärmen: kör spelet, ritar det och pratar med mobilerna
 - `mobil.js` mobilens kontroll

@@ -201,8 +201,8 @@ export function namnskylt(text, farg) {
   c.fillStyle = "#fff";
   c.fillText(text, 160, 38, 280);
   const skylt = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(duk), depthTest: false, fog: false }));
-  skylt.scale.set(3.4, 0.765, 1);
-  skylt.position.y = 2.9;
+  skylt.scale.set(4, 0.9, 1);
+  skylt.position.y = 3.3;
   skylt.renderOrder = 10;
   return skylt;
 }

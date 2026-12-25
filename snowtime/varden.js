@@ -3,6 +3,7 @@ import * as THREE from "./lib/three.module.min.js";
 import { BANOR, storlek as banstorlek } from "./banor.js";
 import { byggDjur, namnskylt } from "./djur.js";
 import { skapaLjud } from "./ljud.js";
+import { byggHojd, byggPynt, byggStjarnhimmel } from "./pynt3d.js";
 import { vardNat } from "./nat.js";
 import { K, Spel } from "./sim.js";
 
@@ -23,6 +24,7 @@ export function startaVard(app, { lokal, bas }) {
   const botar = new Set();
   const senasteN = new Map(); // senaste inmatningens löpnummer per spelare, så att gamla meddelanden kastas
 
+  document.body.classList.add("vard");
   app.innerHTML = `<div id="hud">
       <div id="titel">SNOW TIME</div>
       <div id="besked"></div>
@@ -118,15 +120,22 @@ export function startaVard(app, { lokal, bas }) {
       m.receiveShadow = true;
       g.add(m);
     }
+    bana.hojder.forEach((h, i) => g.add(byggHojd(h, i + spel.banaNr))); // plattformar och ramper krymper med isen
     return g;
   }
+  // pyntet behåller sin storlek när isen krymper, så det ligger i en egen grupp och flyttas bara inåt
+  let pyntGrupp = null;
   function visaBana() {
     if (ritadBana === spel.banaNr) return;
-    if (plattform) { scen.remove(plattform); plattform.traverse((o) => o.geometry?.dispose()); }
+    for (const g of [plattform, pyntGrupp]) if (g) { scen.remove(g); g.traverse((o) => { if (o.geometry && !o.geometry.userData.delad) o.geometry.dispose(); }); }
     plattform = byggBana(spel.bana);
-    scen.add(plattform);
+    pyntGrupp = new THREE.Group();
+    spel.bana.pynt.forEach((p, i) => { const m = byggPynt(p, i + spel.banaNr); m.userData.plats = p; pyntGrupp.add(m); });
+    scen.add(plattform, pyntGrupp);
     ritadBana = spel.banaNr;
   }
+  const himmel = byggStjarnhimmel();
+  scen.add(himmel.grupp);
   const hav = new THREE.Mesh(new THREE.CircleGeometry(120, 48), new THREE.MeshLambertMaterial({ color: 0x12305e }));
   hav.rotation.x = -Math.PI / 2;
   hav.position.y = K.BOTTEN - 1;
@@ -161,8 +170,8 @@ export function startaVard(app, { lokal, bas }) {
     kamera.aspect = innerWidth / innerHeight;
     // hela plattformen ska synas även på smala skärmar
     const bak = Math.max(1, 1.78 / kamera.aspect);
-    kamera.position.set(0, 27.5 * bak, 23 * bak);
-    kamera.lookAt(0, 0, 1.0);
+    kamera.position.set(0, 31 * bak, 26 * bak);
+    kamera.lookAt(0, 0, 1.3);
     kamera.updateProjectionMatrix();
   }
   addEventListener("resize", storlek);
@@ -239,6 +248,8 @@ export function startaVard(app, { lokal, bas }) {
 
     visaBana();
     plattform.scale.set(spel.skala, 1, spel.skala);
+    for (const m of pyntGrupp.children) m.position.set(m.userData.plats.x * spel.skala, 0, m.userData.plats.z * spel.skala);
+    himmel.ror(nu);
     const krymper = spel.fas === "spelar" && spel.fastid > K.KRYMP_START && spel.skala > K.MINSKALA;
     isMat.color.copy(isFarg).lerp(varning, krymper ? 0.5 + 0.5 * Math.sin(nu * 8) : 0); // kanten blinkar rött när isen krymper
 
@@ -250,7 +261,7 @@ export function startaVard(app, { lokal, bas }) {
       if (!f || f.utseende !== utseende) {
         if (f) scen.remove(f.grupp);
         const grupp = new THREE.Group(), kropp = byggDjur(p.djur, p.farg, p.hatt);
-        kropp.scale.setScalar(1.3);
+        kropp.scale.setScalar(1.5);
         grupp.add(kropp, namnskylt(p.namn, p.farg));
         scen.add(grupp);
         f = { grupp, kropp, utseende };
@@ -284,7 +295,7 @@ export function startaVard(app, { lokal, bas }) {
     bollNat.forEach((m, i) => {
       const b = spel.bollar[i];
       m.visible = !!b;
-      if (b) m.position.set(b.x, 0.85, b.z);
+      if (b) m.position.set(b.x, b.y, b.z);
     });
 
     // rullade snöklot

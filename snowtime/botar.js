@@ -1,6 +1,6 @@
 // Testbottar: låtsasspelare som går med i ett spel, så att man kan prova utan en massa mobiler.
 // Öppnas med ?spela=KOD&bots=4. Bottarna ser inte tv:n, så värden skickar var alla står.
-import { BANOR, paBana } from "./banor.js";
+import { BANOR, markhojd, paBana, pyntNu } from "./banor.js";
 import { botNat } from "./nat.js";
 
 const NAMN = ["Bosse", "Majken", "Sune", "Gullan", "Roffe", "Bettan", "Kent", "Doris", "Lasse", "Siv", "Åke"];
@@ -30,7 +30,9 @@ export function startaBotar(app, { kod, lokal, antal }) {
       const [, x, z, inne] = jag;
       let fx = 0, fz = 0;
       const bana = BANOR[varld.b] || BANOR[0];
-      const isHar = (px, pz) => paBana(bana, varld.s, px, pz);
+      const pynt = pyntNu(bana, varld.s), minHojd = markhojd(bana, varld.s, x, z);
+      // framkomligt: is under fötterna, ingen vägg (ramper går bra) och inget pynt i vägen
+      const isHar = (px, pz) => paBana(bana, varld.s, px, pz) && markhojd(bana, varld.s, px, pz) - minHojd <= 0.9 && !pynt.some((h) => Math.hypot(h.x - px, h.z - pz) < h.r + 0.5);
       if (inne && varld.f !== "nedräkning") {
         const andra = varld.p.filter((p) => p[0] !== b.id && p[3]).sort((p, q) => Math.hypot(p[1] - x, p[2] - z) - Math.hypot(q[1] - x, q[2] - z));
         if (t < b.rullaTill) { fx = -z; fz = x; b.r = true; } // rullar ett klot en stund, runt mitten

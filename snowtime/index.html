@@ -8,8 +8,12 @@
 <style>
   :root { --natt: #0b1d3a; --is: #cfe8ff; --sno: #ffffff; --guld: #ffd166; --rod: #e63946; --kort: #14305cee; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--natt); color: var(--sno); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
-  #app { height: 100vh; height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+  /* Samma grund som julquizet: sidan är en vanlig sida som får rulla, och bara kontrollen låses till skärmens höjd. */
+  html, body, #app { margin: 0; height: 100%; }
+  body { background: var(--natt); color: var(--sno); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+  body.vard { overflow: hidden; }
+  input { -webkit-user-select: text; user-select: text; }
   canvas { display: block; }
   .mitt { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; }
   .kort { background: var(--kort); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; width: min(380px, 92vw); }
@@ -43,7 +47,8 @@
 
   /* ---------- mobilen ---------- */
   /* Höjden mäts i dvh, den del av skärmen som faktiskt syns när webbläsarens fält är framme. */
-  #kontroll { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden;
+  /* --h sätts av sidan till den höjd som verkligen syns just nu (se skriptet längst ner). */
+  #kontroll { height: 100dvh; height: var(--h, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #topp { background: #00000033; padding: 6px 12px; display: grid; gap: 2px; min-width: 0; }
   #topp .vem { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -77,7 +82,7 @@
 
   /* ---------- välj gubbe ---------- */
   .valj { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
-  .valj canvas { width: min(64vw, 38dvh, 300px); aspect-ratio: 1; height: auto; flex: none; }
+  .valj canvas { width: min(64vw, calc(var(--h, 100dvh) * 0.38), 300px); aspect-ratio: 1; height: auto; flex: none; }
   .valj .val { display: flex; flex-direction: column; gap: 10px; width: min(360px, 92vw); text-align: center; }
   .valj .val b { font-size: 1.3rem; }
   .valj .rad { display: flex; gap: 10px; align-items: center; min-width: 0; }
@@ -86,7 +91,7 @@
   .valj .rad .knapp { flex: 1; }
   @media (orientation: landscape) and (max-height: 520px) {
     .valj { flex-direction: row; gap: 24px; }
-    .valj canvas { width: min(36vw, 74dvh); }
+    .valj canvas { width: min(36vw, calc(var(--h, 100dvh) * 0.74)); }
     .valj .val { width: min(340px, 48vw); }
   }
 </style>
@@ -100,6 +105,20 @@
 //   index.html?spela=KOD    mobilens kontroll
 //   lägg till &lokal för att testa med flikar i samma webbläsare, utan nätverk
 //   index.html?spela=KOD&bots=4   låtsasspelare
+// Mobilens webbläsare visar och gömmer sina egna fält, så "hela skärmen" är inte alltid det som syns.
+// Här mäts den synliga höjden och sparas i --h, och sidan hålls kvar högst upp så att inget hamnar utanför.
+function matSkarm() {
+  const vv = window.visualViewport;
+  document.documentElement.style.setProperty("--h", Math.round(vv ? vv.height : innerHeight) + "px");
+  if (document.getElementById("kontroll") && (scrollY || scrollX || (vv && vv.offsetTop))) scrollTo(0, 0);
+}
+matSkarm();
+addEventListener("resize", matSkarm);
+addEventListener("orientationchange", () => { setTimeout(matSkarm, 120); setTimeout(matSkarm, 500); });
+window.visualViewport?.addEventListener("resize", matSkarm);
+window.visualViewport?.addEventListener("scroll", matSkarm);
+window.matSkarm = matSkarm;
+
 const p = new URLSearchParams(location.search);
 const lokal = p.has("lokal");
 const app = document.getElementById("app");
