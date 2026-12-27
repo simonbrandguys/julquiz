@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Nyårslöftet 2027</title>
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#070b1e">
+<style>
+  @font-face { font-family: "Caveat"; font-weight: 500; font-display: swap; src: url("lib/caveat-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Caveat"; font-weight: 700; font-display: swap; src: url("lib/caveat-latin-700-normal.woff2") format("woff2"); }
+  :root { --natt: #070b1e; --natt2: #10183a; --guld: #ffd166; --papper: #fffdf5; --black: #23305a; --linje: #c4cfea; --marg: #ef8f9b; --kort: #172252e6; --hand: "Caveat", "Segoe Script", "Bradley Hand", cursive; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* Samma grund som julquizet: en vanlig sida som får rulla, och bara spelskärmarna låses till skärmens höjd. */
+  html, body, #app { margin: 0; height: 100%; }
+  body { background: var(--natt); color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+  body.vard { overflow: hidden; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+  .knapp { background: var(--guld); color: #3a2a00; font-weight: 800; border-radius: 14px; padding: 14px 22px; font-size: 1.15rem; }
+  .knapp:disabled { opacity: .4; cursor: default; }
+  .knapp.tyst { background: #ffffff1f; color: #fff; font-weight: 600; }
+  .svag { opacity: .72; }
+  .hand { font-family: var(--hand); }
+
+  /* ---------- papper: ett linjerat blad med handstil ---------- */
+  .papper { --rad: 2.1rem; position: relative; background: var(--papper); color: var(--black); border-radius: 4px; box-shadow: 0 10px 30px #0008, 0 1px 0 #fff inset;
+    background-image: linear-gradient(90deg, transparent 2.6rem, var(--marg) 2.6rem, var(--marg) calc(2.6rem + 2px), transparent calc(2.6rem + 2px)),
+      repeating-linear-gradient(transparent 0, transparent calc(var(--rad) - 1px), var(--linje) calc(var(--rad) - 1px), var(--linje) var(--rad));
+    background-position: 0 0, 0 calc(var(--rad) * 1.9); font-family: var(--hand); font-size: 1.55rem; line-height: var(--rad); padding: calc(var(--rad) * 0.9) 1rem 1rem 3.3rem; }
+  .papper h2 { margin: 0; font: 700 2rem/var(--rad) var(--hand); color: #1b2a6b; }
+  .papper textarea { display: block; width: 100%; border: 0; outline: 0; background: transparent; resize: none; font: inherit; line-height: inherit; color: inherit; padding: 0; margin: 0; }
+  .papper textarea::placeholder { color: #23305a55; }
+  .papper .fran { text-align: right; }
+
+  /* ---------- mobilen ---------- */
+  .mitt { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 22px; text-align: center; }
+  .mitt h1 { margin: 0; font: 700 clamp(2.6rem, 13vw, 4rem)/1 var(--hand); color: var(--guld); }
+  .ruta { background: var(--kort); border-radius: 18px; padding: 18px; display: grid; gap: 12px; width: min(400px, 100%); }
+  .ruta input { font: inherit; font-size: 1.3rem; padding: 13px; border-radius: 12px; border: 0; text-align: center; width: 100%; }
+  /* --h sätts av sidan till den höjd som verkligen syns just nu (se skriptet längst ner). */
+  .skarm { height: 100dvh; height: var(--h, 100dvh); min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  .skarm.rullar { overflow-y: auto; }
+  .topp { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
+  .topp .prick { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  .topp .namn { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .topp .lage { flex: 1; text-align: right; font-size: .9rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .rubrik { text-align: center; font-size: 1.15rem; font-weight: 700; flex: none; }
+  .rad { display: flex; gap: 8px; flex: none; }
+  .rad > * { flex: 1; min-width: 0; }
+  /* avfyrningsytan */
+  .ramp { position: relative; flex: 1; min-height: 110px; border-radius: 18px; background: linear-gradient(#10183a, #1b2a6b); border: 2px dashed #ffffff44; overflow: hidden; touch-action: none; display: flex; align-items: flex-end; justify-content: center; }
+  .ramp .tips { padding: 14px; text-align: center; opacity: .75; pointer-events: none; }
+  .ramp i { position: absolute; width: 10px; height: 26px; margin-left: -5px; border-radius: 5px 5px 2px 2px; background: var(--guld); box-shadow: 0 14px 12px 2px #ff924c; pointer-events: none; animation: iväg .45s ease-in forwards; }
+  @keyframes iväg { to { transform: translateY(-110vh); opacity: .3; } }
+  /* brevet */
+  .brev { flex: 1; min-height: 0; display: flex; flex-direction: column; transform: rotate(-.6deg); margin: 2px 2px 0; }
+  .brev textarea { flex: 1; min-height: 0; }
+  .brev .antal { position: absolute; right: 10px; bottom: 4px; font: .8rem system-ui; opacity: .5; }
+  .litetbrev { flex: none; transform: rotate(.8deg); max-height: 34%; overflow: hidden; font-size: 1.3rem; --rad: 1.8rem; }
+  .litetbrev h2 { font-size: 1.5rem; }
+  /* ritblocket */
+  .uppdrag { flex: none; background: var(--papper); color: var(--black); border-radius: 10px; padding: 6px 12px; font: 700 1.35rem/1.25 var(--hand); text-align: center; max-height: 22%; overflow: auto; }
+  .uppdrag small { display: block; font: 600 .75rem system-ui; opacity: .6; text-transform: uppercase; letter-spacing: .06em; }
+  .tid { flex: none; height: 8px; border-radius: 4px; background: #ffffff22; overflow: hidden; }
+  .tid i { display: block; height: 100%; background: var(--guld); width: 100%; }
+  .ritplats { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .ritduk { background: var(--papper); border-radius: 10px; touch-action: none; box-shadow: 0 6px 18px #0007; }
+  .farger { display: flex; gap: 5px; flex: none; }
+  .farger button { flex: 1; height: 34px; border-radius: 9px; border: 3px solid #ffffff33; min-width: 0; }
+  .farger button.vald { border-color: #fff; transform: scale(1.12); }
+  .verktyg { display: flex; gap: 6px; flex: none; }
+  .verktyg button { flex: 1; min-width: 0; padding: 10px 2px; border-radius: 10px; background: #ffffff1f; font-size: .92rem; font-weight: 600; white-space: nowrap; }
+  .verktyg button.vald { background: #fff; color: var(--natt); }
+  .verktyg button.klar { background: var(--guld); color: #3a2a00; font-weight: 800; }
+  .verktyg .punkt { display: inline-block; border-radius: 50%; background: currentColor; vertical-align: middle; }
+  /* gissa */
+  .namnval { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .namnval button { padding: 16px 6px; border-radius: 14px; background: #ffffff1f; font-size: 1.15rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .namnval button.vald { background: var(--guld); color: #3a2a00; }
+  .stor { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 10px; }
+  .stor b { font: 700 clamp(2rem, 10vw, 3rem)/1.1 var(--hand); color: var(--guld); }
+
+  /* ---------- värdskärmen ---------- */
+  #himmel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #vard { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; pointer-events: none; }
+  #vard > * { pointer-events: auto; }
+  #vard header { display: flex; align-items: baseline; gap: 2vw; padding: 1.6vw 2.4vw 0; }
+  #vard header h1 { margin: 0; font: 700 3.6vw/1 var(--hand); color: var(--guld); text-shadow: 0 .2vw 1vw #000; }
+  #vard header .steg { font-size: 1.3vw; opacity: .8; }
+  #vard header .hoger { margin-left: auto; display: flex; gap: .8vw; align-items: center; }
+  #vard header .hoger button { font-size: 1vw; padding: .5vw .9vw; border-radius: .7vw; background: #ffffff1f; }
+  #scen { min-height: 0; display: flex; align-items: center; justify-content: center; gap: 3vw; padding: 1vw 3vw; pointer-events: none !important; }
+  #scen > * { pointer-events: auto; }
+  #vard footer { display: flex; align-items: center; justify-content: center; gap: 1.2vw; padding: 0 2.4vw 1.8vw; min-height: 6vw; }
+  #vard footer .knapp { font-size: 1.7vw; padding: 1vw 2.6vw; border-radius: 1.2vw; }
+  #vard footer .knapp.tyst { font-size: 1.1vw; padding: .7vw 1.4vw; }
+  #vard footer .info { font-size: 1.3vw; opacity: .85; }
+  .qr { background: #fff; border-radius: 1.2vw; padding: .8vw; width: 24vw; height: 24vw; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .qr.liten { position: fixed; left: 2.4vw; bottom: 1.8vw; width: 8vw; height: 8vw; padding: .35vw; border-radius: .6vw; }
+  .panel { background: var(--kort); border-radius: 1.6vw; padding: 1.6vw 2vw; }
+  .panel h2 { margin: 0 0 1vw; font-size: 2vw; }
+  .stortext { font: 700 5vw/1.1 var(--hand); color: var(--guld); text-align: center; text-shadow: 0 .3vw 1.2vw #000; }
+  .mellantext { font-size: 2vw; text-align: center; text-shadow: 0 .2vw .8vw #000; }
+  .namnmoln { display: flex; flex-wrap: wrap; gap: .8vw; max-width: 44vw; align-content: flex-start; }
+  .namnmoln span { padding: .5vw 1.2vw; border-radius: 3vw; font-size: 1.7vw; font-weight: 700; color: #10183a; white-space: nowrap; }
+  .namnmoln span.vantar { background: transparent !important; color: #fff; outline: .15vw dashed #ffffff66; opacity: .75; }
+  .namnmoln span.borta { opacity: .35; }
+  .vpapper { font-size: 2.6vw; --rad: 3.6vw; padding: calc(var(--rad) * 0.9) 2.4vw 2vw 5.6vw; background-image: linear-gradient(90deg, transparent 4.4vw, var(--marg) 4.4vw, var(--marg) calc(4.4vw + 2px), transparent calc(4.4vw + 2px)),
+      repeating-linear-gradient(transparent 0, transparent calc(var(--rad) - 1px), var(--linje) calc(var(--rad) - 1px), var(--linje) var(--rad)); width: 40vw; transform: rotate(-1.2deg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .vpapper h2 { font-size: 3.2vw; }
+  .teckning { height: 66vh; aspect-ratio: 3 / 4; border-radius: 1vw; box-shadow: 0 1vw 3vw #000a; transform: rotate(1deg); background: var(--papper); }
+  .teckning canvas { width: 100%; height: 100%; display: block; border-radius: 1vw; }
+  .klocka { font: 800 11vw/1 system-ui; font-variant-numeric: tabular-nums; text-shadow: 0 .4vw 1.6vw #000; }
+  .pall { display: flex; align-items: flex-end; gap: 1.4vw; }
+  .pall div { width: 17vw; border-radius: 1.2vw 1.2vw 0 0; padding: 1.2vw .6vw; text-align: center; color: #10183a; font-weight: 800; font-size: 2vw; display: flex; flex-direction: column; justify-content: flex-start; gap: .4vw; }
+  .pall div small { font-size: 1.2vw; font-weight: 600; }
+  .pall div b { font-size: 3.4vw; line-height: 1; }
+  .parlista { display: grid; grid-template-columns: repeat(2, auto); gap: .7vw 3vw; font-size: 1.9vw; max-height: 60vh; overflow: hidden; }
+  .parlista.manga { grid-template-columns: repeat(3, auto); font-size: 1.4vw; }
+  .parlista div { white-space: nowrap; }
+  .parlista b { padding: .1vw .8vw; border-radius: 2vw; color: #10183a; }
+  .parlista i { opacity: .7; font-style: normal; margin: 0 .5vw; }
+  #natfel { position: fixed; left: 50%; top: 1vw; transform: translateX(-50%); background: #e63946; border-radius: .8vw; padding: .5vw 1.4vw; font-size: 1.2vw; display: none; z-index: 5; }
+  #ljudtips { position: fixed; left: 50%; bottom: 8.4vw; transform: translateX(-50%); background: var(--guld); color: #3a2a00; border-radius: 1vw; padding: .7vw 1.8vw; font-size: 1.4vw; font-weight: 700; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+// Nyårslöftet 2027. En värddator visar spelet på tv:n, och alla är med från mobilen.
+//   index.html                   startsida för värden
+//   index.html?host=1            värdskärmen
+//   index.html?spela=KOD#k=…     mobilen (adressen i QR-koden, nyckeln efter # krypterar allt som skickas)
+//   lägg till &lokal för att testa med flikar i samma webbläsare, utan nätverk
+//   …&bots=5                     låtsasspelare som spelar med av sig själva
+
+// Mobilens webbläsare visar och gömmer sina egna fält, så "hela skärmen" är inte alltid det som syns.
+// Här mäts den synliga höjden och sparas i --h, och sidan hålls kvar högst upp så att inget hamnar utanför.
+function matSkarm() {
+  const vv = window.visualViewport;
+  document.documentElement.style.setProperty("--h", Math.round(vv ? vv.height : innerHeight) + "px");
+  if (document.querySelector(".skarm:not(.rullar)") && !document.querySelector("textarea:focus, input:focus") && (scrollY || scrollX)) scrollTo(0, 0);
+}
+matSkarm();
+addEventListener("resize", matSkarm);
+addEventListener("orientationchange", () => { setTimeout(matSkarm, 120); setTimeout(matSkarm, 500); });
+window.visualViewport?.addEventListener("resize", matSkarm);
+window.matSkarm = matSkarm;
+
+const p = new URLSearchParams(location.search);
+const lokal = p.has("lokal");
+const app = document.getElementById("app");
+const bas = location.href.split("?")[0].split("#")[0];
+const nyckel = new URLSearchParams(location.hash.slice(1)).get("k");
+
+function laddaSkript(src) {
+  return new Promise((klar) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = klar; document.head.append(s); });
+}
+
+if (p.has("host")) {
+  if (!lokal) await laddaSkript("lib/mqtt.min.js");
+  await laddaSkript("lib/qrcode.js");
+  (await import("./vard.js")).startaVard(app, { lokal, bas });
+} else if (p.get("spela")) {
+  const kod = p.get("spela").toUpperCase().slice(0, 4);
+  if (!nyckel) {
+    app.innerHTML = `<div class="mitt"><h1>Nyårslöftet</h1><div class="ruta">Skanna QR-koden på skärmen för att vara med.</div></div>`;
+  } else {
+    if (!lokal) await laddaSkript("lib/mqtt.min.js");
+    if (p.has("bots")) (await import("./botar.js")).startaBotar(app, { kod, nyckel, lokal, antal: Math.min(30, Number(p.get("bots")) || 4) });
+    else (await import("./mobil.js")).startaMobil(app, { kod, nyckel, lokal });
+  }
+} else {
+  app.innerHTML = `<div class="mitt"><h1>Nyårslöftet 2027</h1>
+    <div class="ruta"><b>Är du värd?</b><span class="svag">Öppna den här sidan på datorn som visas på tv:n. Alla andra går med genom att skanna QR-koden som visas där.</span><button class="knapp" id="vard">Starta som värd</button></div></div>`;
+  document.getElementById("vard").onclick = () => { location.href = bas + "?host=1" + (lokal ? "&lokal=1" : ""); };
+}
+</script>
+</body>
+</html>
